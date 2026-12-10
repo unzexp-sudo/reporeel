@@ -73,6 +73,8 @@ use.
 | --- | --- | --- |
 | Railway "Not Found — the train has not arrived at the station" | Nothing is serving the port the domain proxies to. The app bound 3000 while the domain targets 8080, or no deployment is healthy. | Deploy logs must show `[start] RepoReel web on 0.0.0.0:8080`. If not, set the target port to 8080 or set `PORT=8080`. Confirm the latest deployment is Active. |
 | "Application failed to respond" | Container started then crashed (missing required variable). | Look for `Invalid environment configuration` in the logs and add the missing variables. |
+| Sign-in buttons do nothing | `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (or the GitHub pair) are not set. The dialog now says "Sign-in is not configured on this deployment yet"; `GET /api/auth/providers` reports what is live. | Set both halves of at least one provider pair and redeploy. |
+| `redirect_uri_mismatch` from Google/GitHub, or sign-in ends on `localhost` | `BETTER_AUTH_URL` is not the public domain, so the callback URL is built from localhost. | Set `BETTER_AUTH_URL` and `NEXT_PUBLIC_SITE_URL` to the same `https://` URL, redeploy, and register `{URL}/api/auth/callback/google` (and `/github`) in the provider console. |
 | Build fails with `Invalid environment configuration - DATABASE_URL` | Build-time prerender touched the env validator. | Database-backed routes are `force-dynamic`; rebuild from `main`. |
 | Pre-deploy fails | `drizzle-kit` is not in the runtime image. | Use `npm run db:migrate:runtime`, not `db:migrate`. |
 | `/api/ready` 503 with `objectStorage:false` | `S3_LOCAL_STUB=true` was copied from `.env.example`. | Set it to `false`; otherwise media 404s. |

@@ -109,6 +109,24 @@ export function env(): AppEnv {
       "E2E_AUTH_BYPASS must never be set when NODE_ENV=production (spec section 3.5).",
     );
   }
+  if (value.NODE_ENV === "production") {
+    // OAuth redirects are built from BETTER_AUTH_URL. A localhost value in a
+    // hosted deploy produces `redirect_uri_mismatch` at the provider (or no
+    // visible reaction at all), so say it loudly in the deploy logs.
+    const isLocal = (url: string) => {
+      try {
+        const host = new URL(url).hostname;
+        return host === "localhost" || host === "127.0.0.1" || host === "::1";
+      } catch {
+        return true;
+      }
+    };
+    if (isLocal(value.BETTER_AUTH_URL) || isLocal(value.NEXT_PUBLIC_SITE_URL)) {
+      console.warn(
+        "[env] BETTER_AUTH_URL/NEXT_PUBLIC_SITE_URL still point at a local address while NODE_ENV=production. Social sign-in will fail with redirect_uri_mismatch; set both to the public https URL (see docs/RAILWAY.md).",
+      );
+    }
+  }
   if (value.NODE_ENV === "production" && value.S3_LOCAL_STUB) {
     // `next build` forces NODE_ENV=production even for local production builds,
     // so this cannot be a hard failure. Readiness refuses to serve in
