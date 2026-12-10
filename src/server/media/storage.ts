@@ -28,6 +28,23 @@ export function isLocalStub(): boolean {
   return env().S3_LOCAL_STUB || env().NODE_ENV === "test";
 }
 
+export type MediaDriver = "local" | "db" | "s3";
+
+/**
+ * Which backend serves media. "local" is development (.local-media), "db" keeps
+ * small fixture assets in Postgres for staging deploys without a bucket, and
+ * "s3" is the production path (Railway Buckets, presigned URLs).
+ */
+export function mediaDriver(): MediaDriver {
+  if (isLocalStub()) return "local";
+  return env().MEDIA_DRIVER === "db" ? "db" : "s3";
+}
+
+/** True when media is served by this app at /api/media/... instead of S3. */
+export function usesAppMediaRoute(): boolean {
+  return mediaDriver() !== "s3";
+}
+
 function getS3(): S3Client {
   if (!s3Client) {
     const config = env();
@@ -62,10 +79,23 @@ export async function putObject(
   contentType: string,
   cacheControl = "public, max-age=31536000, immutable",
 ): Promise<void> {
-  if (isLocalStub()) {
+  if (mediaDriver() === "local") {
     const target = localPath(key);
     await mkdir(dirname(target), { recursive: true });
     await writeFile(target, body);
+    return;
+  }
+  if (mediaDriver() === "db") {
+    const { getDb } = await import("@/server/db");
+    const { mediaObjects } = await import("@/server/db/schema");
+    const bytes = Buffer.from(body);
+    await getDb()
+      .insert(mediaObjects)
+      .values({ key: safeKey(key), bytes, contentType, sizeBytes: bytes.byteLength })
+      .onConflictDoUpdate({
+        target: mediaObjects.key,
+        set: { bytes, contentType, sizeBytes: bytes.byteLength },
+      });
     return;
   }
   await getS3().send(
@@ -95,7 +125,7 @@ export async function uploadStream(
   contentType: string,
   contentLength?: number,
 ): Promise<void> {
-  if (isLocalStub()) {
+  if (mediaDriver() !== "s3") {
     const chunks: Buffer[] = [];
     if (body instanceof Readable) {
       for await (const chunk of body) {
@@ -132,8 +162,12 @@ export async function uploadStream(
 }
 
 export async function getObjectBytes(key: string): Promise<Buffer> {
-  if (isLocalStub()) {
+  if (mediaDriver() === "local") {
     return readFile(localPath(key));
+  }
+  if (mediaDriver() === "db") {
+    const row = await readDbObject(key);
+    return row.bytes;
   }
   const response = await getS3().send(
     new GetObjectCommand({ Bucket: env().S3_BUCKET_MEDIA, Key: safeKey(key) }),
@@ -150,9 +184,17 @@ export function getObjectReadStream(key: string): Readable {
 }
 
 export async function objectExists(key: string): Promise<boolean> {
-  if (isLocalStub()) {
+  if (mediaDriver() === "local") {
     try {
       await stat(localPath(key));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  if (mediaDriver() === "db") {
+    try {
+      await readDbObject(key);
       return true;
     } catch {
       return false;
@@ -169,8 +211,15 @@ export async function objectExists(key: string): Promise<boolean> {
 }
 
 export async function deleteObject(key: string): Promise<void> {
-  if (isLocalStub()) {
+  if (mediaDriver() === "local") {
     await rm(localPath(key), { force: true });
+    return;
+  }
+  if (mediaDriver() === "db") {
+    const { getDb } = await import("@/server/db");
+    const { mediaObjects } = await import("@/server/db/schema");
+    const { eq } = await import("drizzle-orm");
+    await getDb().delete(mediaObjects).where(eq(mediaObjects.key, safeKey(key)));
     return;
   }
   await getS3().send(
@@ -182,9 +231,27 @@ export async function deleteLocalPrefix(prefix: string): Promise<void> {
   await rm(localPath(prefix), { force: true, recursive: true });
 }
 
-/** Used by the /api/media route in local stub mode. */
+async function readDbObject(key: string): Promise<{ bytes: Buffer; contentType: string }> {
+  const { getDb } = await import("@/server/db");
+  const { mediaObjects } = await import("@/server/db/schema");
+  const { eq } = await import("drizzle-orm");
+  const rows = await getDb()
+    .select({ bytes: mediaObjects.bytes, contentType: mediaObjects.contentType })
+    .from(mediaObjects)
+    .where(eq(mediaObjects.key, safeKey(key)))
+    .limit(1);
+  const row = rows[0];
+  if (!row) throw new Error("media object not found: " + key);
+  return { bytes: Buffer.from(row.bytes), contentType: row.contentType };
+}
+
+/**
+ * Used by the /api/media route when media is served by the app (local stub or
+ * the Postgres driver).
+ */
 export async function readLocalObject(key: string): Promise<{ bytes: Buffer; contentType: string }> {
   const safe = safeKey(key);
+  if (mediaDriver() === "db") return readDbObject(safe);
   const bytes = await readFile(localPath(safe));
   return { bytes, contentType: contentTypeFor(safe) };
 }

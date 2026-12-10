@@ -5,7 +5,7 @@ import { pingRedis, redisEnabled } from "@/server/redis";
 export const dynamic = "force-dynamic";
 
 /**
- * Readiness probe (spec section 9): database, Redis, object storage and the two
+ * Readiness probe (spec section 9): database, Redis, media storage and the two
  * security keys. Railway healthchecks /api/health (liveness); alerting should
  * watch this endpoint, which is red until every production variable is set.
  */
@@ -13,7 +13,12 @@ export async function GET() {
   const checks: Record<string, boolean> = { database: false, redis: false };
 
   if (process.env.NODE_ENV === "production") {
-    checks.objectStorage = process.env.S3_LOCAL_STUB !== "true";
+    const driver = process.env.MEDIA_DRIVER === "db" ? "db" : "s3";
+    const localEndpoint = /localhost|127\.0\.0\.1/.test(process.env.S3_ENDPOINT ?? "");
+    checks.objectStorage =
+      driver === "db"
+        ? true
+        : process.env.S3_LOCAL_STUB !== "true" && Boolean(process.env.S3_ENDPOINT) && !localEndpoint;
     checks.authSecret = (process.env.BETTER_AUTH_SECRET ?? "").length >= 16;
     try {
       checks.adminTotpKey = Buffer.from(process.env.ADMIN_TOTP_ENCRYPTION_KEY ?? "", "base64").length === 32;
@@ -32,13 +37,6 @@ export async function GET() {
 
   checks.redis = await pingRedis();
 
-  // Redis is required in production but optional when REDIS_URL is unset, so it
-  // is the only check that may pass by being disabled.
-  const ok =
-    checks.database &&
-    (checks.redis || !redisEnabled()) &&
-    (checks.objectStorage ?? true) &&
-    (checks.authSecret ?? true) &&
-    (checks.adminTotpKey ?? true);
+  const ok = Object.values(checks).every(Boolean) && (checks.redis || !redisEnabled());
   return NextResponse.json({ ok, checks }, { status: ok ? 200 : 503 });
 }

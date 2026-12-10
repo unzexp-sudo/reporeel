@@ -2,7 +2,7 @@ import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { S3Client } from "@aws-sdk/client-s3";
 import { env } from "@/lib/env";
-import { isLocalStub, LOCAL_MEDIA_PREFIX } from "@/server/media/storage";
+import { LOCAL_MEDIA_PREFIX, usesAppMediaRoute } from "@/server/media/storage";
 
 /**
  * The single media URL function (spec 3.4). Every component calls
@@ -46,7 +46,7 @@ async function getClient(): Promise<S3Client> {
 
 export async function getMediaUrl(key: string | null | undefined): Promise<string | null> {
   if (!key) return null;
-  if (isLocalStub()) {
+  if (usesAppMediaRoute()) {
     return `${LOCAL_MEDIA_PREFIX}${key.split("/").map(encodeURIComponent).join("/")}`;
   }
   const config = env();
@@ -72,7 +72,7 @@ export async function getDownloadUrl(
   fileName: string,
 ): Promise<string | null> {
   if (!key) return null;
-  if (isLocalStub()) {
+  if (usesAppMediaRoute()) {
     return `${LOCAL_MEDIA_PREFIX}${key.split("/").map(encodeURIComponent).join("/")}?download=${encodeURIComponent(fileName)}`;
   }
   const config = env();

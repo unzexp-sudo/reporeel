@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { readLocalObject, isLocalStub } from "@/server/media/storage";
+import { readLocalObject, usesAppMediaRoute } from "@/server/media/storage";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +11,7 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ key: string[] }> },
 ) {
-  if (!isLocalStub()) {
+  if (!usesAppMediaRoute()) {
     return new NextResponse("Not found", { status: 404 });
   }
   const { key } = await params;

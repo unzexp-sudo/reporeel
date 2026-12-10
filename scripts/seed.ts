@@ -25,7 +25,7 @@ import { SEED_CATEGORIES, SEED_GOALS } from "@/config/taxonomy-seed";
 import { GLOBAL_DEFAULTS } from "@/config/settings-defaults";
 import { ffmpegAvailable, runFfmpeg } from "@/server/media/ffmpeg";
 import { ensureWatermarkFiles, produceRenditions, type ProducedRendition } from "@/server/media/renditions";
-import { putObject, putObjectFromFile } from "@/server/media/storage";
+import { mediaDriver, putObject, putObjectFromFile } from "@/server/media/storage";
 import { recomputeTrendingScores } from "@/server/services/trending";
 import { FIXTURE_REPOS, buildPosterSvg, githubIdFor } from "./fixtures";
 
@@ -240,6 +240,9 @@ async function seedRepos(
       }
     }
 
+    // The Postgres media driver stores bytes in the database, so fixtures skip
+    // the large original and watermarked download renditions there.
+    const lightMedia = mediaDriver() === "db";
     const videoId = randomUUID();
     const fileNames: Record<string, string> = {
       play720: "play_720.mp4",
@@ -251,12 +254,13 @@ async function seedRepos(
     for (const rendition of canonical.renditions) {
       const fileName = fileNames[rendition.kind];
       if (!fileName) continue;
+      if (lightMedia && rendition.kind === "download") continue;
       const key = "videos/" + videoId + "/" + fileName;
       await putObjectFromFile(key, rendition.filePath, rendition.contentType);
       videoKeys[fileName] = key;
     }
-    const originalKey = "videos/" + videoId + "/original.mp4";
-    await putObjectFromFile(originalKey, canonical.sourcePath, "video/mp4");
+    const originalKey = lightMedia ? null : "videos/" + videoId + "/original.mp4";
+    if (originalKey) await putObjectFromFile(originalKey, canonical.sourcePath, "video/mp4");
     const posterKeys = await renderPosters(videoId, fixture.title, fixture.owner + "/" + fixture.name, accent);
 
     await db.insert(videos).values({
@@ -427,4 +431,3 @@ main().catch((error) => {
   console.error("[seed] failed", error);
   process.exit(1);
 });
-

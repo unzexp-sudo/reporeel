@@ -33,6 +33,11 @@ const tsvector = customType<{ data: string; notNull: false }>({
   dataType: () => "tsvector",
 });
 
+/** Raw bytes, used by the Postgres media driver (small fixture assets only). */
+const bytea = customType<{ data: Buffer; notNull: true; default: false }>({
+  dataType: () => "bytea",
+});
+
 const createdAt = timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
 
@@ -341,6 +346,18 @@ export const collectionItems = pgTable("collection_items", {
   position: integer("position").notNull(),
   blurb: text("blurb"),
 }, (t) => [primaryKey({ columns: [t.collectionId, t.repoId] })]);
+
+/* ---------------------------------------------------------------------------
+   Media objects (MEDIA_DRIVER=db fallback; S3 buckets are the primary path)
+   --------------------------------------------------------------------------- */
+
+export const mediaObjects = pgTable("media_objects", {
+  key: text("key").primaryKey(),
+  bytes: bytea("bytes").notNull(),
+  contentType: text("content_type").notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  createdAt,
+});
 
 /* ---------------------------------------------------------------------------
    User content

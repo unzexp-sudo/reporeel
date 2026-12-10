@@ -46,11 +46,13 @@ export function collectConfigProblems(): BootProblem[] {
   if (!process.env.REDIS_URL) {
     problems.push({ key: "REDIS_URL", message: "is unset - reference the Redis service; production requires it." });
   }
-  if (process.env.S3_LOCAL_STUB === "true") {
+  const mediaDriver = process.env.MEDIA_DRIVER === "db" ? "db" : "s3";
+  if (mediaDriver === "db") {
+    // Media is served from Postgres through /api/media; no bucket required.
+  } else if (process.env.S3_LOCAL_STUB === "true") {
     problems.push({ key: "S3_LOCAL_STUB", message: "must be false in production, otherwise media 404s and /api/ready is red." });
-  }
-  if (!s3Endpoint || looksLocal(s3Endpoint)) {
-    problems.push({ key: "S3_ENDPOINT", message: "is " + (s3Endpoint || "(unset)") + " - use the bucket's injected endpoint." });
+  } else if (!s3Endpoint || looksLocal(s3Endpoint)) {
+    problems.push({ key: "S3_ENDPOINT", message: "is " + (s3Endpoint || "(unset)") + " - use the bucket's injected endpoint, or set MEDIA_DRIVER=db." });
   }
   if (!process.env.BETTER_AUTH_SECRET || (process.env.BETTER_AUTH_SECRET ?? "").length < 16) {
     problems.push({ key: "BETTER_AUTH_SECRET", message: "is missing or shorter than 16 characters." });

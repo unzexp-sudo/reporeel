@@ -50,6 +50,12 @@ const serverSchema = z.object({
   S3_BUCKET_MEDIA: z.string().default("reporeel-media"),
   S3_BUCKET_BACKUPS: z.string().default("reporeel-backups"),
   S3_LOCAL_STUB: boolString,
+  /**
+   * Where media bytes live. "s3" is the production path (Railway Buckets).
+   * "db" stores small fixture media in Postgres and serves it through the app,
+   * which is useful for staging deployments that have no bucket service yet.
+   */
+  MEDIA_DRIVER: z.enum(["s3", "db"]).default("s3"),
 
   DEEPSEEK_API_KEY: optionalString,
   DEEPSEEK_BASE_URL: z.string().url().default("https://api.deepseek.com"),
