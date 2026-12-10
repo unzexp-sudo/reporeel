@@ -145,3 +145,18 @@ ambiguous, follow the default and log it here.
     EXPOSE 8080, healthcheck) and `Dockerfile.worker` (ffmpeg + postgresql-client)
     are the recommended Railway builders; the Nixpacks path via `nixpacks.toml`
     remains supported. See `docs/RAILWAY.md`.
+34. **Staging deploy runs without a bucket service.** Railway CLI/API cannot
+    create Buckets, and the Postgres media driver (`MEDIA_DRIVER=db`) stores
+    fixture media in `media_objects` and serves it from `/api/media`. The S3
+    path stays the production default; switch `MEDIA_DRIVER=s3` plus the four
+    S3 variables once a bucket exists. Fixtures skip originals and downloads
+    in db mode to keep the database small (~25 MB for 24 repos).
+35. **Deploy config is code.** `railway.json` pins the Nixpacks builder
+    (ffmpeg + postgresql-client from `nixpacks.toml`), the start command
+    (`node scripts/start.mjs` -> standalone server on 0.0.0.0:8080), healthcheck
+    `/api/health`, and an idempotent pre-deploy chain that runs migrations,
+    database triggers/indexes and the fixture seed on every deploy.
+36. **The process must ignore the platform HOSTNAME.** Railway sets `HOSTNAME`
+    to the container name; Next's standalone server honours it and binds to an
+    interface the edge proxy cannot reach (502). `scripts/start.mjs` always
+    binds `BIND_HOST` (default 0.0.0.0).
