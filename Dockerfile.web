@@ -30,9 +30,13 @@ RUN groupadd --system --gid 1001 nodejs \
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
-# Runtime migration (pre-deploy) needs the generated SQL and a dependency-only runner.
+# Runtime migration (pre-deploy) needs the generated SQL and its driver.
+# `drizzle-orm` is bundled into the server chunks, so the standalone output
+# does not carry it under node_modules; `postgres` is traced, but copy both to
+# make `npm run db:migrate:runtime` reliable in the runner.
 COPY --from=builder --chown=nextjs:nodejs /app/drizzle ./drizzle
 COPY --from=builder --chown=nextjs:nodejs /app/scripts/migrate-runtime.mjs ./scripts/migrate-runtime.mjs
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/drizzle-orm ./node_modules/drizzle-orm
 RUN mkdir -p /app/.local-media && chown nextjs:nodejs /app/.local-media
 USER nextjs
 EXPOSE 8080

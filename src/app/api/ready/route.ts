@@ -32,6 +32,13 @@ export async function GET() {
 
   checks.redis = await pingRedis();
 
-  const ok = Object.values(checks).every(Boolean) && (checks.redis || !redisEnabled());
+  // Redis is required in production but optional when REDIS_URL is unset, so it
+  // is the only check that may pass by being disabled.
+  const ok =
+    checks.database &&
+    (checks.redis || !redisEnabled()) &&
+    (checks.objectStorage ?? true) &&
+    (checks.authSecret ?? true) &&
+    (checks.adminTotpKey ?? true);
   return NextResponse.json({ ok, checks }, { status: ok ? 200 : 503 });
 }
