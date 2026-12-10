@@ -1,105 +1,133 @@
 # Deploying RepoReel to Railway
 
-Two services from this repo (web + worker) plus Postgres, Redis and two Buckets.
-Railway can build either with Nixpacks (repo root) or with the Dockerfiles. Both
-paths start the app on **port 8080**.
+**Live deployment:** https://reporeel-production.up.railway.app
+(project `wonderful-enjoyment`, environment `production`).
 
-## 1. Service settings
+Two services from this repo plus managed Postgres and Redis:
 
-| Setting | web | worker |
+| Service | What it is | Notes |
 | --- | --- | --- |
-| Builder | `Dockerfile.web` **or** Nixpacks | `Dockerfile.worker` **or** Nixpacks |
-| Start command | `node scripts/start.mjs` (Docker image CMD) | `npm run worker:prod` (Docker image CMD) |
-| Target port | **8080** (Settings → Networking) | n/a, no domain |
-| Healthcheck path | `/api/health` | none |
-| Pre-deploy command | `npm run db:migrate:runtime` | none |
-| Replicas | 1 (ISR cache is per instance) | 1 |
+| `reporeel` | Next.js web app | public domain, port 8080, healthcheck `/api/health` |
+| `worker` | pg-boss worker | no public domain, `npm run worker:prod` |
+| `Postgres-eSNx` | PostgreSQL | referenced as `${{Postgres-eSNx.DATABASE_URL}}` |
+| `Redis-y5Qo` | Redis | referenced as `${{Redis-y5Qo.REDIS_URL}}` |
 
-`scripts/start.mjs` binds `0.0.0.0:8080` unless `PORT` is set, so Railway's
-default proxy target works without extra configuration. `output: "standalone"`
-is enabled and `npm run build` triggers the `postbuild` hook, which copies
-`.next/static` and `public` next to the standalone server.
+## How each service is configured
 
-If you keep Nixpacks, leave the start command at `npm start` (it runs
-`scripts/start.mjs`) and make sure the target port is 8080.
+Railway's older **Config as Code** (`railway.json`) is deprecated in favour of
+Infrastructure as Code (`.railway/railway.ts`), so the settings below live in
+each service's configuration (dashboard, CLI or API) rather than in the repo:
 
-## 2. Variables (web; the worker needs the same database/Redis/bucket/AI values)
+**web (`reporeel`)**
+
+- Builder: Nixpacks (`nixpacks.toml` installs `ffmpeg` + `postgresql-client`).
+- Start command: `node scripts/start.mjs`
+  - binds `0.0.0.0:8080` (Railway's proxy port). Railway sets `HOSTNAME` to the
+    container name, and Next's standalone server would otherwise bind to that
+    unreachable interface and the edge returns 502.
+  - runs the standalone server; `npm run build`'s `postbuild` hook copies
+    `.next/static` and `public` next to it.
+- Healthcheck path: `/api/health`.
+- Pre-deploy command (idempotent, runs on every deploy):
+  `npm run db:migrate:runtime && npx tsx scripts/db-extras.ts && npx tsx scripts/seed.ts`
+  - migrations (production dependencies only), then database triggers/partial
+    indexes, then the fixture catalog. Seed skips repositories that exist, so
+    later deploys only recompute trending.
+- Restart policy: `ON_FAILURE`.
+
+**worker**
+
+- Builder: Nixpacks, start command `npm run worker:prod`.
+- Build command: `echo "worker: skipping Next.js build"` — the worker does not
+  need the web build, and skipping it avoids duplicating the frontend toolchain.
+- No healthcheck path and no pre-deploy command (it is a background process).
+- Restart policy: `ALWAYS`.
+
+## Variables
+
+Web service (`reporeel`):
 
 ```
 NODE_ENV=production
-NEXT_PUBLIC_SITE_URL=https://your-domain          # also the Docker build arg
-BETTER_AUTH_URL=https://your-domain
-BETTER_AUTH_SECRET=<openssl rand -base64 32>      # >= 16 chars
-DATABASE_URL=<Postgres.DATABASE_URL>              # private network URL
-REDIS_URL=<Redis.REDIS_URL>
-S3_ENDPOINT=<Bucket.S3_ENDPOINT>
-S3_REGION=<Bucket.S3_REGION>
-S3_ACCESS_KEY_ID=<Bucket.S3_ACCESS_KEY_ID>
-S3_SECRET_ACCESS_KEY=<Bucket.S3_SECRET_ACCESS_KEY>
-S3_BUCKET_MEDIA=<Bucket.S3_BUCKET_NAME>
-S3_BUCKET_BACKUPS=<Backups.S3_BUCKET_NAME>
-S3_LOCAL_STUB=false                               # CRITICAL in production
-INTERNAL_API_SECRET=<openssl rand -hex 16>
+NEXT_PUBLIC_SITE_URL=https://reporeel-production.up.railway.app   # build-time inlined
+BETTER_AUTH_URL=https://reporeel-production.up.railway.app
+WEB_INTERNAL_URL=https://reporeel-production.up.railway.app
+DATABASE_URL=${{Postgres-eSNx.DATABASE_URL}}
+REDIS_URL=${{Redis-y5Qo.REDIS_URL}}
+MEDIA_DRIVER=db              # see 'Media' below
+S3_LOCAL_STUB=false
+BETTER_AUTH_SECRET=<openssl rand -base64 32>
 ADMIN_TOTP_ENCRYPTION_KEY=<openssl rand -base64 32>   # must decode to 32 bytes
-ADMIN_BOOTSTRAP_OWNERS=you@example.com
-GOOGLE_CLIENT_ID=..., GOOGLE_CLIENT_SECRET=...
-GITHUB_CLIENT_ID=..., GITHUB_CLIENT_SECRET=...
-GITHUB_API_TOKEN=...            # worker ingestion
-DEEPSEEK_API_KEY=...            # worker AI
-ALERT_WEBHOOK_URL=...           # optional
+INTERNAL_API_SECRET=<openssl rand -hex 16>
+ADMIN_BOOTSTRAP_OWNERS=<your verified email>
+NPM_CONFIG_PRODUCTION=false  # build needs devDependencies (Tailwind loader, TS)
 ```
 
-Use Railway variable references (`${{Service.VAR}}`) for the database, Redis
-and bucket values. Never set `E2E_AUTH_BYPASS` on Railway: the app refuses to
-start in production with it.
+Worker service references the web values where possible
+(`${{reporeel.BETTER_AUTH_SECRET}}`, ...) and has the same database, Redis and
+media variables.
 
-`/api/ready` returns 503 and names the failing check until all of these are
-true: database reachable, Redis reachable, `S3_LOCAL_STUB` not `true`,
-`BETTER_AUTH_SECRET` >= 16 chars, `ADMIN_TOTP_ENCRYPTION_KEY` a 32-byte base64
-key. `/api/health` is liveness only and is what the Railway healthcheck should
-use.
+## Media
 
-## 3. First deploy
+Railway Buckets cannot currently be created through the CLI/API, so this
+deployment uses **`MEDIA_DRIVER=db`**: fixture media (posters + 480/720
+renditions, ~25 MB for 24 repos) is stored in the `media_objects` table and
+served by the app at `/api/media/...`. The S3/presigned path remains the
+production default and is selected by setting `MEDIA_DRIVER=s3` plus
+`S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`,
+`S3_BUCKET_MEDIA`, `S3_BUCKET_BACKUPS` once a bucket exists.
 
-1. Pre-deploy runs `npm run db:migrate:runtime` (production dependencies only;
-   generated SQL is in `drizzle/`).
-2. Optionally seed once from the web service shell: `npm run db:seed` (idempotent).
-3. Check `https://your-domain/api/health` then `/api/ready`.
-4. Sign in with the `ADMIN_BOOTSTRAP_OWNERS` email, open `/admin`, enrol TOTP.
+## Verifying a deploy
 
-## 4. Troubleshooting
+```bash
+curl -s https://<domain>/api/health          # {"ok":true}
+curl -s https://<domain>/api/ready           # {"ok":true,checks:{...}}
+curl -s https://<domain>/api/diagnostics     # secret-free config report
+```
+
+`/api/ready` reports each failing check (database, Redis, media storage, auth
+secret, TOTP key). `/api/diagnostics` lists missing or still-local variables with
+names only, and the same list is printed to the deploy logs at boot as
+`[boot] N production configuration problem(s): ...`, followed by
+`[boot] postgres reachable`.
+
+Expected deploy logs:
+
+```
+[start] RepoReel web on 0.0.0.0:8080 (standalone)
+✓ Ready in 0ms
+[boot] postgres reachable
+```
+
+Worker logs: `[worker] registered queues, schedules and handlers`.
+
+## Troubleshooting
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| Railway "Not Found — the train has not arrived at the station" | Nothing is serving the port the domain proxies to. The app bound 3000 while the domain targets 8080, or no deployment is healthy. | Deploy logs must show `[start] RepoReel web on 0.0.0.0:8080`. If not, set the target port to 8080 or set `PORT=8080`. Confirm the latest deployment is Active. |
-| "Application failed to respond" | Container started then crashed (missing required variable). | Look for `Invalid environment configuration` in the logs and add the missing variables. |
-| Sign-in buttons do nothing | `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` (or the GitHub pair) are not set. The dialog now says "Sign-in is not configured on this deployment yet"; `GET /api/auth/providers` reports what is live. | Set both halves of at least one provider pair and redeploy. |
-| `redirect_uri_mismatch` from Google/GitHub, or sign-in ends on `localhost` | `BETTER_AUTH_URL` is not the public domain, so the callback URL is built from localhost. | Set `BETTER_AUTH_URL` and `NEXT_PUBLIC_SITE_URL` to the same `https://` URL, redeploy, and register `{URL}/api/auth/callback/google` (and `/github`) in the provider console. |
-| Build fails with `Invalid environment configuration - DATABASE_URL` | Build-time prerender touched the env validator. | Database-backed routes are `force-dynamic`; rebuild from `main`. |
-| Pre-deploy fails | `drizzle-kit` is not in the runtime image. | Use `npm run db:migrate:runtime`, not `db:migrate`. |
-| `/api/ready` 503 with `objectStorage:false` | `S3_LOCAL_STUB=true` was copied from `.env.example`. | Set it to `false`; otherwise media 404s. |
-| Media 403/404 in production | Wrong bucket variables. | Fix the four S3 variables and both bucket names, then redeploy. |
-| Admin 500 after sign-in | `ADMIN_TOTP_ENCRYPTION_KEY` is not 32 bytes of base64. | Regenerate with `openssl rand -base64 32`. |
-| Worker exits immediately | Cannot reach Postgres, or pg-boss migration failed. | Use the private-network `DATABASE_URL`; check worker logs. |
+| Railway "Not Found — the train has not arrived" | No container serving the proxy's target port. | Deploy logs must show `[start] ... 0.0.0.0:8080`; set target port 8080 and attach the domain to the web service. |
+| 502 "Application failed to respond" | Process bound the wrong interface (Railway `HOSTNAME`) or crashed. | `scripts/start.mjs` forces `BIND_HOST=0.0.0.0`; check `/api/health` in the logs and the boot report. |
+| Build fails: `Cannot find module '@tailwindcss/turbopack'` | The install pruned devDependencies (`NODE_ENV=production`). | Keep `NPM_CONFIG_PRODUCTION=false` on services that run `next build`. |
+| Build fails: `Invalid environment configuration - DATABASE_URL` | Build-time prerender touched the env validator. | Database-backed routes are `force-dynamic`; the build needs no database. |
+| Pre-deploy fails: `ERR_MODULE_NOT_FOUND drizzle-orm` | Runtime image lacked the migrator dependency. | `db:migrate:runtime` uses production dependencies and `Dockerfile.web` copies `drizzle-orm` into the standalone tree. |
+| `/api/ready` 503 `objectStorage:false` | `S3_LOCAL_STUB=true` in production and no `MEDIA_DRIVER=db`. | Use `MEDIA_DRIVER=db` or configure a bucket. |
+| Admin 404 after sign-in | No `admin_members` row. | Set `ADMIN_BOOTSTRAP_OWNERS` to the verified sign-in email and sign in once. |
+| Sign-in unavailable | OAuth credentials are unset (`/api/diagnostics` reports `OAUTH`). | Create Google and GitHub OAuth apps (below). |
 
+## OAuth setup (still required for sign-in and /admin)
 
-## 5. Self-check without log access
+1. Google Cloud console -> OAuth client (Web application):
+   redirect URI `https://<domain>/api/auth/callback/google`.
+2. GitHub -> Settings -> Developer settings -> OAuth Apps:
+   callback URL `https://<domain>/api/auth/callback/github`.
+3. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GITHUB_CLIENT_ID`,
+   `GITHUB_CLIENT_SECRET` on the web service.
+4. Sign in with the `ADMIN_BOOTSTRAP_OWNERS` email, open `/admin`, enrol TOTP.
 
-Every deploy exposes a secret-free configuration report:
+## Security note
 
-```bash
-curl -s https://your-domain/api/diagnostics | jq
-```
-
-It lists each missing or still-local variable (names and reasons only, never
-values), and the same list is printed to the container logs at boot as
-`[boot] N production configuration problem(s): ...`, followed by
-`[boot] postgres reachable` or the connection error.
-
-## 6. After the first deploy
-
-- `/api/health` and `/api/ready` are 200 on the public domain.
-- Home renders posters loaded from the bucket (presigned URLs).
-- `/admin` is 404 while signed out and shows TOTP enrolment after sign-in.
-- Worker logs: `[worker] registered queues, schedules and handlers`.
-- Trigger `ingest.run` once with a real `GITHUB_API_TOKEN`.
+Railway CLI/API tokens must never be committed. The local CLI home used during
+this deploy is ignored via `.gitignore` (`/.railway-home`), and a token that was
+briefly present in this repository's history was revoked. If you need to run
+automated deploys again, use a fresh account token via `RAILWAY_TOKEN` and never
+place it inside the repo.

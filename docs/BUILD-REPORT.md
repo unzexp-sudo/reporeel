@@ -43,43 +43,27 @@ Specification: `RepoReel — Build Specification (Phase 1).md` (v1.0).
 9. **Lighthouse with real media and the 50 rps load test** still need a Railway deployment.
 10. **`next start` warns about `output: standalone`** — for a local production check use `node .next/standalone/server.js` after copying `.next/static`; Railway uses the Dockerfile path.
 
-## 4. Deployment (Railway)
+## 4. Deployment (Railway) — live
 
-See **`docs/RAILWAY.md`** for the full guide. Short version:
+**https://reporeel-production.up.railway.app** (project `wonderful-enjoyment`,
+environment `production`).
 
-- web: `Dockerfile.web` (or Nixpacks), **target port 8080**, healthcheck `/api/health`,
-  pre-deploy `npm run db:migrate:runtime`, one replica.
-- worker: `Dockerfile.worker` (ffmpeg + postgresql-client), no domain.
-- `npm start` runs `scripts/start.mjs`, which binds `0.0.0.0:8080` and starts the
-  standalone server; the build copies `.next/static` and `public` next to it.
-- `/api/ready` names every failing production check (DB, Redis, storage stub,
-  auth secret, TOTP key). Set `S3_LOCAL_STUB=false` in production.
+| Piece | Configuration |
+| --- | --- |
+| `reporeel` (web) | Nixpacks, `node scripts/start.mjs` -> standalone on `0.0.0.0:8080`, healthcheck `/api/health`, pre-deploy `db:migrate:runtime` + `db-extras` + `db:seed` |
+| `worker` | Nixpacks, `npm run worker:prod`, Next build skipped, no domain |
+| Postgres-eSNx / Redis-y5Qo | referenced from the app via `${{...}}` variables |
+| Media | `MEDIA_DRIVER=db` (fixtures in `media_objects`, served at `/api/media`); set `MEDIA_DRIVER=s3` when a bucket exists |
 
-The Railway "Not Found — the train has not arrived at the station" page is the
-proxy's response when nothing is listening on the target port; check that the
-deploy logs contain `[start] RepoReel web on 0.0.0.0:8080`.
+Verified on the live deployment:
 
-## 4. Running it
+- `/api/health`, `/api/ready` (`{database,redis,objectStorage,authSecret,adminTotpKey}` all true), `/api/diagnostics` -> 200.
+- `/`, `/explore`, `/feed`, `/search`, `/openai/whisper`, `/goal/*`, `/category/*`, `/collections`, `/collections/free-ai-tools`, `/embed/*`, `/sitemap.xml`, `/robots.txt` -> 200; `/admin` -> 404 for anonymous visitors.
+- Posters (`image/webp`), 480p renditions (`video/mp4`) and OG images (`image/png`) served from the deployment.
+- Worker logs `[worker] registered queues, schedules and handlers`; `videos.publish_due` runs and completes.
+- Every deploy reruns migrations/triggers/seed idempotently and the boot report shows only the remaining OAuth warning.
 
-```bash
-npm install
-npm run db:local                    # embedded Postgres on 127.0.0.1:5433
-npm run db:migrate && npx tsx scripts/db-extras.ts
-npm run db:seed
-npm run dev                         # http://localhost:3000
-npm run worker                      # pg-boss worker (separate terminal)
-
-npm run typecheck && npm run lint && npm test && npm run build
-PW_CHANNEL=chrome npx playwright test     # uses installed Chrome when the Playwright browser download is blocked
-```
-
-Admin: set `ADMIN_BOOTSTRAP_OWNERS` in `.env.local`, sign in, then enrol TOTP at `/admin`. Break-glass:
-`npx tsx scripts/bootstrap-owner.ts <email>` and `npx tsx scripts/reset-totp.ts <email>`.
-
-## 5. Suggested next steps
-
-1. Fill real OAuth + GitHub + DeepSeek keys; run one `ingest.run` and triage ~50 candidates.
-2. Deploy to Railway (web + worker + Postgres + Redis + two Buckets), point `NEXT_PUBLIC_SITE_URL`/`BETTER_AUTH_URL` at the domain, confirm presigned URLs with a fixed `signingDate`.
-3. Rehearse a backup restore and a rendition regeneration from originals.
-4. Produce the first 100 videos, bulk import, choose poster frames, schedule ~5/day.
-5. Then Lighthouse + load test on real media, and converge the publish seam.
+Still required: **OAuth credentials** (Google + GitHub) to enable sign-in and
+`/admin`; `docs/RAILWAY.md` has the callback URLs and variable names. Worker
+AI/ingestion jobs need `DEEPSEEK_API_KEY` and `GITHUB_API_TOKEN`.
+.

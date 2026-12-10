@@ -151,12 +151,27 @@ ambiguous, follow the default and log it here.
     path stays the production default; switch `MEDIA_DRIVER=s3` plus the four
     S3 variables once a bucket exists. Fixtures skip originals and downloads
     in db mode to keep the database small (~25 MB for 24 repos).
-35. **Deploy config is code.** `railway.json` pins the Nixpacks builder
-    (ffmpeg + postgresql-client from `nixpacks.toml`), the start command
-    (`node scripts/start.mjs` -> standalone server on 0.0.0.0:8080), healthcheck
-    `/api/health`, and an idempotent pre-deploy chain that runs migrations,
-    database triggers/indexes and the fixture seed on every deploy.
+35. **Deploy settings live in the Railway service configuration.** Railway has
+    deprecated Config as Code (`railway.json`) in favour of Infrastructure as
+    Code, and the API rejects `railwayConfigFile`, so a repo-wide config file
+    would also force web-only settings (healthcheck, start command) onto the
+    worker. Instead: web = Nixpacks + `node scripts/start.mjs` + healthcheck
+    `/api/health` + idempotent pre-deploy (`db:migrate:runtime`,
+    `db-extras`, `db:seed`); worker = Nixpacks + `npm run worker:prod` with the
+    Next build skipped and no healthcheck. Details in `docs/RAILWAY.md`.
 36. **The process must ignore the platform HOSTNAME.** Railway sets `HOSTNAME`
     to the container name; Next's standalone server honours it and binds to an
     interface the edge proxy cannot reach (502). `scripts/start.mjs` always
     binds `BIND_HOST` (default 0.0.0.0).
+37. **Build installs devDependencies.** Nixpacks installs with
+    `NODE_ENV=production`, which prunes the Tailwind/Turbopack loader and
+    TypeScript and breaks `next build`. Services that build the web app set
+    `NPM_CONFIG_PRODUCTION=false`.
+38. **Worker is a separate service from the same repo.** It shares the
+    database, Redis and media variables through Railway references, skips the
+    Next.js build (its build command is a no-op) and needs ffmpeg, which
+    `nixpacks.toml` installs.
+39. **Secrets never enter the repo.** Railway CLI tokens are kept outside the
+    tree (`.railway-home` is gitignored). A token briefly committed to the
+    public repository history was removed by rewriting the history, force
+    pushing, and revoking the token; the account needs a fresh `railway login`.
