@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# RepoReel
 
-## Getting Started
+Short vertical videos that explain open-source AI projects, so non-developers
+can pick one and start using it. This repository implements Phase 1 of the build
+specification (`RepoReel — Build Specification (Phase 1).md`).
 
-First, run the development server:
+## Stack
+
+Next.js 16 (App Router, classic ISR) · React 19 · TypeScript strict · Tailwind
+CSS 4 · Radix/shadcn-style UI · Drizzle ORM + Postgres · Better Auth (Google and
+GitHub OAuth) · pg-boss worker · S3-compatible storage · DeepSeek for AI
+classification and drafting.
+
+## Local development (no Docker required)
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run db:local          # embedded Postgres on 127.0.0.1:5433 (terminal 1)
+npm run db:migrate        # drizzle migrations
+npx tsx scripts/db-extras.ts   # triggers, partial/GIN indexes, extensions
+npm run db:seed           # taxonomy, settings and 24 fixture repos with videos
+npm run dev               # web on http://localhost:3000 (terminal 2)
+npm run worker            # pg-boss worker (terminal 3)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+With Docker available, `docker compose up -d` starts Postgres, Redis and MinIO
+instead of `npm run db:local`; set `S3_LOCAL_STUB=false` to use MinIO.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Media in development is written to `.local-media/` and served through
+`/api/media/*`. Redis is optional locally (in-process fallback); production
+requires it.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Checks
 
-## Learn More
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run test:e2e
+npm run build
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Docs
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `docs/SETUP.md` — human setup checklist (OAuth apps, Railway, buckets, admins)
+- `docs/DECISIONS.md` — every ambiguity resolved, one line each
+- `docs/RUNBOOK.md` — restore, rotate, recover
+- `docs/PLAN.md` — milestone map and file ownership
