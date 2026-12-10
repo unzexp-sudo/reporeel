@@ -64,17 +64,16 @@ export function CommandPalette({ open: controlledOpen, onOpenChange }: CommandPa
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, setOpen]);
 
+  const term = query.trim();
+  const visibleItems = term.length >= 2 ? items : [];
+
   React.useEffect(() => {
     if (!open) return;
     const term = query.trim();
-    if (term.length < 2) {
-      setItems([]);
-      setLoading(false);
-      return;
-    }
+    if (term.length < 2) return;
     let cancelled = false;
-    setLoading(true);
     const timer = setTimeout(async () => {
+      setLoading(true);
       try {
         const response = await fetch(`/api/search/suggest?q=${encodeURIComponent(term)}`);
         if (!response.ok) throw new Error("suggest failed");
@@ -99,15 +98,14 @@ export function CommandPalette({ open: controlledOpen, onOpenChange }: CommandPa
   }
 
   function submit() {
-    const term = query.trim();
     if (!term) return;
     const repo = parseRepoInput(term);
     if (repo) {
       go(`/${repo.owner}/${repo.name}`);
       return;
     }
-    if (items[0]) {
-      go(`/${items[0].owner}/${items[0].name}`);
+    if (visibleItems[0]) {
+      go(`/${visibleItems[0].owner}/${visibleItems[0].name}`);
       return;
     }
     go(`/search?q=${encodeURIComponent(term)}`);
@@ -137,13 +135,15 @@ export function CommandPalette({ open: controlledOpen, onOpenChange }: CommandPa
             className="h-12 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
             autoFocus
           />
-          {loading ? <Loader2 className="size-4 animate-spin text-muted" /> : null}
+          {term.length >= 2 && loading ? (
+            <Loader2 className="size-4 animate-spin text-muted" />
+          ) : null}
         </div>
         <Command.List className="max-h-[50vh] overflow-y-auto p-2">
           <Command.Empty className="px-3 py-6 text-center text-sm text-muted">
-            {query.trim().length < 2 ? "Type at least two characters" : "No matches yet"}
+            {term.length < 2 ? "Type at least two characters" : "No matches yet"}
           </Command.Empty>
-          {items.map((item) => (
+          {visibleItems.map((item) => (
             <Command.Item
               key={item.id}
               value={`${item.owner}/${item.name}`}

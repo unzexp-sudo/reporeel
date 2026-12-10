@@ -14,7 +14,6 @@ import { isLocalStub, LOCAL_MEDIA_PREFIX } from "@/server/media/storage";
  * back to a per-request 6 hour URL.
  */
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 export const PRESIGN_EXPIRY_SECONDS = 7 * 24 * 60 * 60;
 const FALLBACK_EXPIRY_SECONDS = 6 * 60 * 60;
 

@@ -2,9 +2,7 @@ import { config as loadEnv } from "dotenv";
 loadEnv({ path: ".env.local" });
 loadEnv();
 
-import { eq, sql } from "drizzle-orm";
 import { getSql, closeDb } from "@/server/db";
-import { adminMembers, authUser } from "@/server/db/schema";
 
 /**
  * Break-glass script (spec section 12.1): promote a verified email to Owner,

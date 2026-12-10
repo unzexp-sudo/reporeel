@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, gte, inArray, isNotNull, lt, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, lt, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/server/db";
 import {
   categories,
@@ -83,13 +83,6 @@ function cardColumns(userId: string | null) {
     isSaved: userId
       ? sql<boolean>`exists (select 1 from favorites f where f.repo_id = ${repos.id} and f.user_id = ${userId})`
       : sql<boolean>`false`,
-  };
-}
-
-function cardJoins() {
-  return {
-    category: { table: categories, on: eq(categories.id, repoCategories.categoryId) },
-    video: { table: videos, on: and(eq(videos.repoId, repos.id), eq(videos.isCurrent, true)) },
   };
 }
 
