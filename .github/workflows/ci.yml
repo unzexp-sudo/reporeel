@@ -10,7 +10,8 @@ permissions:
 
 # Shared, validated environment. Local secrets are never committed; CI
 # supplies only non-secret dev values (real keys come from GitHub secrets).
-x-env: &env
+# Workflow-level env is inherited by every job and step.
+env:
   NODE_ENV: test
   NEXT_PUBLIC_SITE_URL: http://localhost:3000
   BETTER_AUTH_URL: http://localhost:3000
@@ -55,22 +56,20 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Apply migrations
-        env: *env
         run: npm run db:migrate
       - name: Apply triggers and indexes
-        env: *env
         run: npx tsx scripts/db-extras.ts
       - name: Typecheck
-        env: *env
         run: npm run typecheck
       - name: Lint
-        env: *env
         run: npm run lint
       - name: Unit and integration tests
-        env: *env
         run: npm test
       - name: Build
-        env: *env
+        # `next build` expects a production NODE_ENV; the workflow default is
+        # `test` so tests exercise the same path locally, so override here.
+        env:
+          NODE_ENV: production
         run: npm run build
 
   e2e:
@@ -109,14 +108,11 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
       - name: Apply migrations
-        env: *env
         run: npm run db:migrate
       - name: Apply triggers and indexes
-        env: *env
         run: npx tsx scripts/db-extras.ts
       - name: Run Playwright
         env:
-          <<: *env
           E2E_AUTH_BYPASS: "true"
           PLAYWRIGHT_PORT: "3100"
         run: npm run test:e2e
