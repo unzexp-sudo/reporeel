@@ -80,7 +80,21 @@ use.
 | Admin 500 after sign-in | `ADMIN_TOTP_ENCRYPTION_KEY` is not 32 bytes of base64. | Regenerate with `openssl rand -base64 32`. |
 | Worker exits immediately | Cannot reach Postgres, or pg-boss migration failed. | Use the private-network `DATABASE_URL`; check worker logs. |
 
-## 5. After the first deploy
+
+## 5. Self-check without log access
+
+Every deploy exposes a secret-free configuration report:
+
+```bash
+curl -s https://your-domain/api/diagnostics | jq
+```
+
+It lists each missing or still-local variable (names and reasons only, never
+values), and the same list is printed to the container logs at boot as
+`[boot] N production configuration problem(s): ...`, followed by
+`[boot] postgres reachable` or the connection error.
+
+## 6. After the first deploy
 
 - `/api/health` and `/api/ready` are 200 on the public domain.
 - Home renders posters loaded from the bucket (presigned URLs).
