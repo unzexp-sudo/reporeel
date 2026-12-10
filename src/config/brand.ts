@@ -4,11 +4,14 @@
  */
 export const brand = {
   name: "RepoReel",
-  tagline: "Understand any AI tool in 25 seconds.",
+  // The non-breaking space keeps "60 seconds" together so the hero wraps as a
+  // two-line lockup ("Any AI tool." / "60 seconds or less.") instead of
+  // orphaning the numeral at the end of the first line.
+  tagline: "Any AI tool. 60\u00A0seconds or less.",
   subline:
-    "Short vertical videos that explain the best open-source AI projects, so you can pick one and start using it today.",
+    "Short vertical videos that show you what each open-source AI project does, so you can pick one and start using it today.",
   description:
-    "RepoReel explains popular open-source AI projects as short vertical videos, so non-developers can discover, understand and start using them.",
+    "RepoReel explains open-source AI tools in 60-second vertical videos, so non-developers can discover, understand and start using them.",
   domain: "reporeel.app",
   twitterHandle: "@reporeel",
   notAffiliated: "Not affiliated with GitHub, Inc.",
