@@ -1,7 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Captions, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { Captions, Lock, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { useLoginDialog } from "@/components/auth/login-dialog-provider";
+import { requestPlayback } from "@/lib/watch-gate";
 import { STORAGE_KEYS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
@@ -17,9 +21,15 @@ export type PlayerProps = {
   poster?: string | null;
   captions?: string | null;
   title: string;
+  /** Video id; when present the one-free-reel gate is enforced. */
+  videoId?: string;
 };
 
-export function Player({ src, poster, captions, title }: PlayerProps) {
+type Access = "checking" | "allowed" | "blocked";
+
+export function Player({ src, poster, captions, title, videoId }: PlayerProps) {
+  const login = useLoginDialog();
+  const [access, setAccess] = useState<Access>(videoId ? "checking" : "allowed");
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const trackRef = useRef<HTMLTrackElement | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -32,6 +42,17 @@ export function Player({ src, poster, captions, title }: PlayerProps) {
     }
   });
   const [captionsOn, setCaptionsOn] = useState(false);
+
+  useEffect(() => {
+    if (!videoId) return;
+    let cancelled = false;
+    requestPlayback(videoId).then((grant) => {
+      if (!cancelled) setAccess(grant.allowed ? "allowed" : "blocked");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [videoId]);
 
   const togglePlay = useCallback(() => {
     const video = videoRef.current;
@@ -83,9 +104,37 @@ export function Player({ src, poster, captions, title }: PlayerProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [togglePlay, toggleMute, seek]);
 
+  if (access === "blocked") {
+    return (
+      <figure>
+        <div
+          className="relative mx-auto grid aspect-reel w-full max-w-[420px] place-items-center overflow-hidden rounded-[16px] border border-line bg-black text-center"
+          style={poster ? { backgroundImage: `url(${poster})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
+        >
+          <div className="absolute inset-0 bg-black/70" />
+          <div className="relative flex flex-col items-center gap-3 px-6 text-white">
+            <Lock className="size-6" aria-hidden="true" />
+            <p className="text-base font-semibold">That was your free video</p>
+            <p className="text-sm text-white/75">Sign in to keep watching, save tools and build lists.</p>
+            <Button onClick={() => login.open({ type: "limit" })}>Sign in to keep watching</Button>
+          </div>
+        </div>
+        <figcaption className="sr-only">{title}</figcaption>
+      </figure>
+    );
+  }
+
   return (
     <figure>
       <div className="relative mx-auto aspect-reel w-full max-w-[420px] overflow-hidden rounded-[16px] border border-line bg-black">
+        {access === "checking" ? (
+          <div
+            className="grid h-full w-full place-items-center bg-surface-2 text-muted"
+            style={poster ? { backgroundImage: `url(${poster})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}
+          >
+            <Spinner className="size-6" />
+          </div>
+        ) : (
         <video
           ref={videoRef}
           src={src}
@@ -103,6 +152,7 @@ export function Player({ src, poster, captions, title }: PlayerProps) {
             <track ref={trackRef} kind="captions" src={captions} srcLang="en" label="English" />
           ) : null}
         </video>
+        )}
       </div>
 
       <div className="mt-3 flex items-center justify-center gap-2">

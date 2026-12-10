@@ -4,8 +4,23 @@
  * writes on a fresh database.
  */
 
+/**
+ * Home rails. Phase 1 deliberately ships only two: the catalog is too small
+ * for goals, collections, categories, staff picks and "newly added" to earn a
+ * rail each. The remaining keys stay in the union so existing rows in
+ * `site_settings` still parse; the home page ignores them.
+ */
+export type HomepageSectionKey =
+  | "trending"
+  | "top_rated"
+  | "goals"
+  | "staff_picks"
+  | "new"
+  | "collections"
+  | "categories";
+
 export type HomepageSection = {
-  key: "trending" | "goals" | "staff_picks" | "new" | "collections" | "categories";
+  key: HomepageSectionKey;
   visible: boolean;
 };
 
@@ -79,11 +94,7 @@ export const GLOBAL_DEFAULTS = {
     heroSubline: "",
     sections: [
       { key: "trending", visible: true },
-      { key: "goals", visible: true },
-      { key: "staff_picks", visible: true },
-      { key: "new", visible: true },
-      { key: "collections", visible: true },
-      { key: "categories", visible: true },
+      { key: "top_rated", visible: true },
     ],
   } as HomepageSettings,
   ingest: {

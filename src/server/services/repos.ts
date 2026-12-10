@@ -478,9 +478,10 @@ function hashSeed(value: string): number {
 
 /** Home page sections (spec section 5). Empty sections hide themselves. */
 export async function getHomeData(userId: string | null) {
-  const [trendingRows, staffPicksRows, newestRows, collectionRows, categoryRows, goalRows] =
+  const [trendingRows, topRatedRows, staffPicksRows, newestRows, collectionRows, categoryRows, goalRows] =
     await Promise.all([
       publishedBase(userId).where(PUBLISHED).orderBy(desc(repos.trendingScore)).limit(12),
+      publishedBase(userId).where(PUBLISHED).orderBy(desc(repos.stars)).limit(12),
       publishedBase(userId)
         .where(and(PUBLISHED, isNotNull(repos.featuredRank)))
         .orderBy(asc(repos.featuredRank))
@@ -502,13 +503,22 @@ export async function getHomeData(userId: string | null) {
       db.select().from(goals).where(eq(goals.isActive, true)).orderBy(asc(goals.sort)),
     ]);
 
-  const [trending, staffPicks, newest] = await Promise.all([
+  const [trending, topRated, staffPicks, newest] = await Promise.all([
     Promise.all(trendingRows.map((row) => toCard(row as CardRow))),
+    Promise.all(topRatedRows.map((row) => toCard(row as CardRow))),
     Promise.all(staffPicksRows.map((row) => toCard(row as CardRow))),
     Promise.all(newestRows.map((row) => toCard(row as CardRow))),
   ]);
 
-  return { trending, staffPicks, newest, collections: collectionRows, categories: categoryRows, goals: goalRows };
+  return {
+    trending,
+    topRated,
+    staffPicks,
+    newest,
+    collections: collectionRows,
+    categories: categoryRows,
+    goals: goalRows,
+  };
 }
 
 export async function getPublishedCollections() {

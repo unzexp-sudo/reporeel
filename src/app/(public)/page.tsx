@@ -4,12 +4,8 @@ import { getCurrentUser } from "@/server/auth/session";
 import { getHomepageSettings } from "@/server/services/settings";
 import { HeroSearch } from "@/components/catalog/hero-search";
 import { Rail } from "@/components/video/rail";
-import { GoalChip } from "@/components/catalog/goal-chip";
-import { CollectionCard } from "@/components/catalog/collection-card";
-import { CategoryTile } from "@/components/catalog/category-tile";
 import { brand } from "@/config/brand";
 import { absoluteUrl } from "@/lib/utils";
-import type { HomepageSection } from "@/config/settings-defaults";
 
 // The home page personalises saved/liked state per visitor and reads Postgres,
 // so it renders per request rather than being prerendered during `next build`
@@ -38,6 +34,12 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+/**
+ * Phase 1 home: two rails only. Goals, collections, categories, staff picks
+ * and "newly added" return once the catalog is large enough to make them
+ * useful; the settings row still carries those keys but they are not rendered
+ * here (see docs/DECISIONS.md).
+ */
 export default async function HomePage() {
   const userId = (await getCurrentUser())?.id ?? null;
   const [data, homepage] = await Promise.all([getHomeData(userId), getHomepageSettings()]);
@@ -45,59 +47,9 @@ export default async function HomePage() {
   const heroHeadline = homepage.heroHeadline || brand.tagline;
   const heroSubline = homepage.heroSubline || brand.subline;
 
-  const sectionMap: Record<HomepageSection["key"], React.ReactNode> = {
-    trending: data.trending.length > 0 && (
-      <Section key="trending" title="Trending today">
-        <Rail items={data.trending} label="Trending today" />
-      </Section>
-    ),
-    goals: data.goals.length > 0 && (
-      <Section key="goals" title="Browse by goal">
-        <div className="flex flex-wrap gap-2">
-          {data.goals.map((goal) => (
-            <GoalChip key={goal.slug} goal={{ slug: goal.slug, name: goal.name, emoji: goal.emoji }} />
-          ))}
-        </div>
-      </Section>
-    ),
-    staff_picks: data.staffPicks.length > 0 && (
-      <Section key="staff_picks" title="Staff picks">
-        <Rail items={data.staffPicks} label="Staff picks" />
-      </Section>
-    ),
-    new: data.newest.length > 0 && (
-      <Section key="new" title="Newly added">
-        <Rail items={data.newest} label="Newly added" />
-      </Section>
-    ),
-    collections: data.collections.length > 0 && (
-      <Section key="collections" title="Collections">
-        <div className="grid gap-4 sm:grid-cols-3">
-          {data.collections.map((collection) => (
-            <CollectionCard key={collection.id} collection={collection} />
-          ))}
-        </div>
-      </Section>
-    ),
-    categories: data.categories.length > 0 && (
-      <Section key="categories" title="Categories">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {data.categories.map((category) => (
-            <CategoryTile
-              key={category.slug}
-              category={{
-                slug: category.slug,
-                name: category.name,
-                description: category.description,
-                icon: category.icon,
-                color: category.color,
-              }}
-            />
-          ))}
-        </div>
-      </Section>
-    ),
-  };
+  // Visibility is opt-out: a key missing from the stored settings (fresh
+  // install, or a row written before top_rated existed) is visible.
+  const hidden = new Set(homepage.sections.filter((section) => !section.visible).map((section) => section.key));
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-8">
@@ -109,7 +61,17 @@ export default async function HomePage() {
         <HeroSearch />
       </section>
 
-      {homepage.sections.filter((section) => section.visible).map((section) => sectionMap[section.key])}
+      {data.trending.length > 0 && !hidden.has("trending") ? (
+        <Section title="Trending today">
+          <Rail items={data.trending} label="Trending today" />
+        </Section>
+      ) : null}
+
+      {data.topRated.length > 0 && !hidden.has("top_rated") ? (
+        <Section title="Top rated">
+          <Rail items={data.topRated} label="Top rated" />
+        </Section>
+      ) : null}
     </div>
   );
 }

@@ -19,11 +19,16 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { brand } from "@/config/brand";
 import { cn, initials } from "@/lib/utils";
 
+/**
+ * Phase 1 keeps the top bar to three destinations. Feed and collections stay
+ * reachable (bottom tabs, the account menu, direct links) but are not promoted
+ * until the catalog is large enough for them to be useful.
+ */
 const NAV_LINKS = [
   { href: "/explore", label: "Explore" },
-  { href: "/feed", label: "Feed" },
-  { href: "/collections", label: "Collections" },
-];
+  { href: "/explore?tab=trending", label: "Trending", match: "/explore" },
+  { href: "/explore?tab=top", label: "Top rated", match: "/explore" },
+] as const;
 
 export function TopNav({ onOpenSearch }: { onOpenSearch: () => void }) {
   const pathname = usePathname();
@@ -33,41 +38,50 @@ export function TopNav({ onOpenSearch }: { onOpenSearch: () => void }) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-canvas/90 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-[1280px] items-center gap-2 px-4">
-        <Link href="/" className="flex items-center gap-2 pr-2">
-          <span className="grid size-7 place-items-center rounded-[8px] bg-accent text-sm font-bold text-accent-fg">
-            R
-          </span>
-          <span className="hidden text-[15px] font-semibold tracking-tight sm:block">
-            {brand.name}
-          </span>
-        </Link>
+      {/* Three columns keep the primary nav optically centred no matter how
+          wide the search box or the account controls grow. */}
+      <div className="mx-auto grid h-14 max-w-[1280px] grid-cols-[1fr_auto_1fr] items-center gap-3 px-4">
+        <div className="flex min-w-0 items-center gap-2">
+          <Link href="/" className="flex shrink-0 items-center gap-2 pr-1">
+            <span className="grid size-7 place-items-center rounded-[8px] bg-accent text-sm font-bold text-accent-fg">
+              R
+            </span>
+            <span className="hidden text-[15px] font-semibold tracking-tight sm:block">
+              {brand.name}
+            </span>
+          </Link>
 
-        <button
-          type="button"
-          onClick={onOpenSearch}
-          className="group flex h-9 flex-1 items-center gap-2 rounded-[10px] border border-line bg-surface px-3 text-sm text-muted transition-colors hover:border-muted/40 sm:max-w-xs sm:after:ml-auto sm:after:block sm:after:rounded sm:after:border sm:after:border-line sm:after:px-1.5 sm:after:py-0.5 sm:after:font-mono sm:after:text-[10px] sm:after:text-muted sm:after:content-['⌘K']"
-        >
-          <Search className="size-4" />
-          <span className="truncate">Search</span>
-        </button>
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            className="group flex h-9 min-w-0 flex-1 items-center gap-2 rounded-[10px] border border-line bg-surface px-3 text-sm text-muted transition-colors hover:border-muted/40 sm:max-w-[220px] lg:max-w-xs sm:after:ml-auto sm:after:block sm:after:rounded sm:after:border sm:after:border-line sm:after:px-1.5 sm:after:py-0.5 sm:after:font-mono sm:after:text-[10px] sm:after:text-muted sm:after:content-['⌘K']"
+          >
+            <Search className="size-4 shrink-0" />
+            <span className="truncate">Search</span>
+          </button>
+        </div>
 
         <nav className="hidden items-center gap-1 sm:flex" aria-label="Primary">
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={cn(
-                "rounded-[8px] px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-surface-2 hover:text-ink",
-                pathname?.startsWith(link.href) && "bg-surface-2 text-ink",
-              )}
-            >
-              {link.label}
-            </Link>
-          ))}
+          {NAV_LINKS.map((link) => {
+            const isTabLink = "match" in link;
+            const active = isTabLink ? false : pathname === link.href;
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "rounded-[8px] px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-surface-2 hover:text-ink",
+                  active && "bg-surface-2 text-ink",
+                )}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
         </nav>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center justify-end gap-1">
           <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
             <Link href="/request">Request</Link>
           </Button>

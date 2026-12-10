@@ -175,3 +175,13 @@ ambiguous, follow the default and log it here.
     tree (`.railway-home` is gitignored). A token briefly committed to the
     public repository history was removed by rewriting the history, force
     pushing, and revoking the token; the account needs a fresh `railway login`.
+40. **Phase 1 ships a minimal surface, with one free reel.** The top bar is
+    Explore / Trending / Top rated, and the home page renders only the Trending
+    today and Top rated rails: goals, collections, categories, staff picks and
+    "newly added" stay in the settings schema (so no data is lost) but are not
+    rendered until the catalog is big enough for them to earn a rail. An
+    anonymous visitor may play exactly one reel: `POST /api/watch/start` marks
+    the unlocked video in an httpOnly cookie and answers 403 for any other, and
+    the feed and repo player replace playback with a sign-in gate. Posters,
+    teaser previews and catalog pages stay open so browsing and link unfurls
+    keep working; the feed also rolls to the next reel automatically on end.

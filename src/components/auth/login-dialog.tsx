@@ -16,7 +16,8 @@ export type LoginIntent =
   | { type: "request"; payload?: { repoFullName?: string } }
   | { type: "upvote"; payload: { requestId: string } }
   | { type: "report"; payload: { targetType: string; targetId: string } }
-  | { type: "settings" };
+  | { type: "settings" }
+  | { type: "limit" };
 
 type Provider = "google" | "github";
 type Providers = Record<Provider, boolean>;
@@ -90,9 +91,13 @@ export function LoginDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>Sign in to {brand.name}</DialogTitle>
+          <DialogTitle>
+            {intent.type === "limit" ? "Keep watching" : `Sign in to ${brand.name}`}
+          </DialogTitle>
           <DialogDescription>
-            Save tools, build lists and get more like this. No password needed.
+            {intent.type === "limit"
+              ? "You have watched your free video. Sign in to keep watching, save tools and build lists."
+              : "Save tools, build lists and get more like this. No password needed."}
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 pt-2">

@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ExternalLink, Share2, Volume2, VolumeX } from "lucide-react";
+import { ExternalLink, Lock, Share2, Volume2, VolumeX } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useLoginDialog } from "@/components/auth/login-dialog-provider";
+import { requestPlayback } from "@/lib/watch-gate";
 import { SaveButton } from "@/components/repo/save-button";
 import { DifficultyBadge } from "@/components/repo/difficulty-badge";
 import { Spinner } from "@/components/ui/spinner";
@@ -36,8 +39,12 @@ function sessionSeed(): string {
 }
 
 export function FeedClient({ category }: { category?: string }) {
+  const login = useLoginDialog();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
+  // One-grant-per-session cache so scrolling back and forth does not re-ask.
+  const accessRef = useRef<Map<number, boolean>>(new Map());
+  const [blocked, setBlocked] = useState<Record<number, boolean>>({});
   const [items, setItems] = useState<RepoCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -78,13 +85,47 @@ export function FeedClient({ category }: { category?: string }) {
     };
   }, [category]);
 
-  const playIndex = useCallback((index: number) => {
-    videoRefs.current.forEach((video, i) => {
-      if (!video) return;
-      if (i === index) video.play().catch(() => {});
-      else video.pause();
-    });
-  }, []);
+  const ensureAccess = useCallback(
+    async (index: number): Promise<boolean> => {
+      const cached = accessRef.current.get(index);
+      if (cached !== undefined) return cached;
+      const item = items[index];
+      if (!item) return false;
+      const grant = await requestPlayback(item.id);
+      accessRef.current.set(index, grant.allowed);
+      if (!grant.allowed) {
+        setBlocked((current) => ({ ...current, [index]: true }));
+        login.open({ type: "limit" });
+      }
+      return grant.allowed;
+    },
+    [items, login],
+  );
+
+  const playIndex = useCallback(
+    async (index: number) => {
+      const allowed = await ensureAccess(index);
+      videoRefs.current.forEach((video, i) => {
+        if (!video) return;
+        if (i === index && allowed) video.play().catch(() => {});
+        else video.pause();
+      });
+    },
+    [ensureAccess],
+  );
+
+  /** Roll to the next reel when the current one finishes (no looping). */
+  const advance = useCallback(
+    (index: number) => {
+      const next = index + 1;
+      const container = containerRef.current;
+      if (!container || next >= items.length) return;
+      setActiveIndex(next);
+      container.scrollTo({ top: next * container.clientHeight, behavior: "smooth" });
+      void playIndex(next);
+    },
+    [items.length, playIndex],
+  );
 
   // Observe sections so swiping updates the active (playing) video.
   useEffect(() => {
@@ -97,7 +138,7 @@ export function FeedClient({ category }: { category?: string }) {
             const index = Number((entry.target as HTMLElement).dataset.index ?? "0");
             if (!Number.isNaN(index)) {
               setActiveIndex(index);
-              playIndex(index);
+              void playIndex(index);
             }
           }
         }
@@ -105,9 +146,15 @@ export function FeedClient({ category }: { category?: string }) {
       { threshold: [0, 0.6, 1] },
     );
     sections.forEach((section) => observer.observe(section));
-    // Play the first item once rendered.
-    playIndex(0);
-    return () => observer.disconnect();
+    // Play the first item once rendered. Deferred a frame so the gate check is
+    // not a synchronous state update inside the effect body.
+    const frame = requestAnimationFrame(() => {
+      void playIndex(0);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, [items, playIndex]);
 
   function toggleMute() {
@@ -128,14 +175,14 @@ export function FeedClient({ category }: { category?: string }) {
         event.preventDefault();
         const next = Math.min(index + 1, count - 1);
         setActiveIndex(next);
-        playIndex(next);
+        void playIndex(next);
         const container = containerRef.current;
         if (container) container.scrollTo({ top: next * container.clientHeight, behavior: "smooth" });
       } else if (event.key === "ArrowUp" || event.key.toLowerCase() === "k") {
         event.preventDefault();
         const next = Math.max(index - 1, 0);
         setActiveIndex(next);
-        playIndex(next);
+        void playIndex(next);
         const container = containerRef.current;
         if (container) container.scrollTo({ top: next * container.clientHeight, behavior: "smooth" });
       } else if (event.key.toLowerCase() === "m") {
@@ -206,15 +253,28 @@ export function FeedClient({ category }: { category?: string }) {
                 poster={item.posterUrl ?? undefined}
                 muted={muted}
                 playsInline
-                loop
                 preload={nearActive ? "auto" : "metadata"}
                 onClick={toggleMute}
+                onEnded={() => advance(index)}
                 className="absolute inset-0 h-full w-full object-cover"
                 aria-label={item.title}
               />
             ) : null}
 
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/30" />
+
+            {blocked[index] ? (
+              <div className="absolute inset-0 z-10 grid place-items-center bg-black/80 px-6 text-center text-white">
+                <div className="flex flex-col items-center gap-3">
+                  <Lock className="size-6" aria-hidden="true" />
+                  <p className="text-lg font-semibold">That was your free video</p>
+                  <p className="max-w-xs text-sm text-white/75">
+                    Sign in to keep watching, save tools and build lists.
+                  </p>
+                  <Button onClick={() => login.open({ type: "limit" })}>Sign in to keep watching</Button>
+                </div>
+              </div>
+            ) : null}
 
             <div className="absolute inset-x-0 bottom-0 flex flex-col gap-3 p-5 pb-8 text-white">
               <div className="flex items-center gap-2">

@@ -106,7 +106,15 @@ export const homepageSettingsSchema = z.object({
   sections: z
     .array(
       z.object({
-        key: z.enum(["trending", "goals", "staff_picks", "new", "collections", "categories"]),
+        key: z.enum([
+          "trending",
+          "top_rated",
+          "goals",
+          "staff_picks",
+          "new",
+          "collections",
+          "categories",
+        ]),
         visible: z.boolean(),
       }),
     )

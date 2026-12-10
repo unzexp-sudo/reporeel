@@ -184,6 +184,7 @@ export function RepoPageView({ result }: { result: RepoRouteResult }) {
               poster={media.poster}
               captions={media.captions}
               title={repoDisplayTitle(repo)}
+              videoId={video?.id}
             />
           ) : (
             <div className="mx-auto grid aspect-reel w-full max-w-[420px] place-items-center rounded-[16px] border border-line bg-surface-2 text-muted">
