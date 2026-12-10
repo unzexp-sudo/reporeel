@@ -19,13 +19,17 @@ next-env.d.ts
 /.pgdata
 /.minio
 /.tmp
+# generated dev media (seed uploads, renditions) — never commit
+/.local-media
 
 # tests
+# Playwright browsers installed locally (npx playwright install).
+/.pw-browsers
+/.vitest
 /coverage
 /test-results
 /playwright-report
 /blob-report
-/.vitest
 
 # misc
 .DS_Store
