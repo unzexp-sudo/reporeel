@@ -9,6 +9,11 @@ import type { NextConfig } from "next";
  * segment `revalidate` where they do not read per-user state.
  */
 const nextConfig: NextConfig = {
+  // Spec section 3.1 asks for standalone output; scripts/start.mjs (and
+  // Dockerfile.web) run the standalone server, because `next start` is not
+  // supported in this mode. `npm run build` triggers the postbuild hook that
+  // copies .next/static and public next to the standalone server.
+  output: "standalone",
   poweredByHeader: false,
   reactStrictMode: true,
   serverExternalPackages: ["sharp", "pg", "postgres", "pg-boss"],

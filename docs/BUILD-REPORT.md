@@ -43,6 +43,22 @@ Specification: `RepoReel — Build Specification (Phase 1).md` (v1.0).
 9. **Lighthouse with real media and the 50 rps load test** still need a Railway deployment.
 10. **`next start` warns about `output: standalone`** — for a local production check use `node .next/standalone/server.js` after copying `.next/static`; Railway uses the Dockerfile path.
 
+## 4. Deployment (Railway)
+
+See **`docs/RAILWAY.md`** for the full guide. Short version:
+
+- web: `Dockerfile.web` (or Nixpacks), **target port 8080**, healthcheck `/api/health`,
+  pre-deploy `npm run db:migrate:runtime`, one replica.
+- worker: `Dockerfile.worker` (ffmpeg + postgresql-client), no domain.
+- `npm start` runs `scripts/start.mjs`, which binds `0.0.0.0:8080` and starts the
+  standalone server; the build copies `.next/static` and `public` next to it.
+- `/api/ready` names every failing production check (DB, Redis, storage stub,
+  auth secret, TOTP key). Set `S3_LOCAL_STUB=false` in production.
+
+The Railway "Not Found — the train has not arrived at the station" page is the
+proxy's response when nothing is listening on the target port; check that the
+deploy logs contain `[start] RepoReel web on 0.0.0.0:8080`.
+
 ## 4. Running it
 
 ```bash

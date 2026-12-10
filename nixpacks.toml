@@ -1,6 +1,17 @@
-# Railway builds this repo with Nixpacks (there is no Dockerfile), so the
-# builder auto-detects npm + Next.js. The worker service needs ffmpeg for
-# renditions and postgresql-client for dumps; installing both for the web
-# service too keeps a single build definition and costs little.
+# Railway can build this repo with Nixpacks (no Dockerfile) or with
+# Dockerfile.web / Dockerfile.worker. Both paths are kept working.
+#
+# ffmpeg and postgresql-client are needed by the worker service. Installing them
+# for the web service too keeps a single build definition and costs little.
 [phases.setup]
 aptPkgs = ["ffmpeg", "postgresql-client"]
+
+# `npm run build` triggers the postbuild hook, which copies .next/static and
+# public into the standalone directory produced by next.config.ts.
+[phases.build]
+cmds = ["npm run build"]
+
+# The app uses output: "standalone", which `next start` does not support.
+# scripts/start.mjs runs the standalone server and defaults to port 8080.
+[start]
+cmd = "node scripts/start.mjs"

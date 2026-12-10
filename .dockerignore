@@ -1,0 +1,15 @@
+node_modules
+.next
+.git
+.pgdata
+.local-media
+.npm-cache
+.pw-browsers
+.playwright-browsers
+test-results
+playwright-report
+coverage
+.env*.local
+.env
+*.md
+!docs/DECISIONS.md

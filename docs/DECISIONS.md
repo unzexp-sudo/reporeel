@@ -129,3 +129,19 @@ ambiguous, follow the default and log it here.
     the installed browser when the Playwright download is unavailable; launches
     use --no-sandbox; axe scans wait for networkidle + 600 ms so streamed
     sections are present. allowedDevOrigins permits 127.0.0.1.
+30. **Production start path.** `output: "standalone"` is enabled (spec 3.1) and
+    `npm start` runs `scripts/start.mjs`, which binds `0.0.0.0:8080` (Railway's
+    proxy port) unless `PORT` is set, starts the standalone server, and falls back
+    to `next start` if the build is not standalone. A `postbuild` hook copies
+    `.next/static` and `public` into the standalone directory. `next start` is not
+    used in production anywhere.
+31. **Pre-deploy migrations use production dependencies.** Railway's pre-deploy
+    command is `npm run db:migrate:runtime` (drizzle-orm migrator) because
+    `drizzle-kit` is a devDependency and may be pruned from the runtime image.
+    `scripts/migrate-runtime.mjs` reads the committed SQL in `drizzle/`.
+32. **tsx is a production dependency.** The worker executes TypeScript directly
+    and must run with devDependencies pruned, so `tsx` moved to `dependencies`.
+33. **Dockerfiles exist.** `Dockerfile.web` (multi-stage standalone runner,
+    EXPOSE 8080, healthcheck) and `Dockerfile.worker` (ffmpeg + postgresql-client)
+    are the recommended Railway builders; the Nixpacks path via `nixpacks.toml`
+    remains supported. See `docs/RAILWAY.md`.

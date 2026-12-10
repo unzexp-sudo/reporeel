@@ -68,20 +68,25 @@ candidate repos; it must not have write or private-repo scopes.
 
 ## 4. Railway deployment
 
-Hosting is Railway only: web, worker, Postgres, Redis and two Buckets. There
-is no Dockerfile in this repo; Railway builds it with Nixpacks (`nixpacks.toml`
-adds `ffmpeg` and `postgresql-client`, which the worker needs).
+Hosting is Railway only: web, worker, Postgres, Redis and two Buckets.
+Railway can build with **`Dockerfile.web` / `Dockerfile.worker`** (recommended;
+the worker image already includes `ffmpeg` + `postgresql-client`) or with
+Nixpacks (`nixpacks.toml` adds the same packages). Full settings, variable list
+and troubleshooting live in **`docs/RAILWAY.md`** — read that first.
 
 1. Create a Railway project and add these services:
    - **Postgres** (system of record, also hosts the pg-boss queue).
    - **Redis** (rate limiting, admin MFA flags, short-lived cache).
    - **Bucket** (private, S3-compatible) for media — `S3_BUCKET_MEDIA`.
    - **Bucket** for nightly dumps — `S3_BUCKET_BACKUPS`.
-2. Add two services from this GitHub repo, both rooted at the repo:
-   - **web** — start `npm run start`, health check `/api/health`,
-     pre-deploy command `npm run db:migrate`. One replica to start.
-   - **worker** — start `npm run worker:prod`, no public domain.
-   Leave the build command at the Nixpacks default (`npm run build`).
+2. Add two services from this GitHub repo:
+   - **web** — Dockerfile `Dockerfile.web` (or Nixpacks with start
+     `node scripts/start.mjs`), **target port 8080**, health check
+     `/api/health`, pre-deploy `npm run db:migrate:runtime`. One replica.
+   - **worker** — Dockerfile `Dockerfile.worker` (or Nixpacks with start
+     `npm run worker:prod`), no public domain.
+   `scripts/start.mjs` binds `0.0.0.0:8080` by default, which is why the
+   target port must be 8080. Leave the build command at the default.
 3. The build intentionally needs **no database and no secrets**: every route
    that reads Postgres is marked `dynamic = "force-dynamic"`, so `next build`
    succeeds in the build container. Only `NEXT_PUBLIC_SITE_URL` matters at
@@ -136,6 +141,9 @@ The minimum set for a working deploy is `DATABASE_URL`, `BETTER_AUTH_SECRET`,
 | `E2E_AUTH_BYPASS` | Test-only; the app refuses to start with it in production |
 
 ## 6. Verify
+
+Detailed deploy/troubleshooting steps: `docs/RAILWAY.md`.
+
 
 ```bash
 npm run typecheck
