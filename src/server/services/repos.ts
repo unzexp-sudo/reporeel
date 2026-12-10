@@ -6,6 +6,7 @@ import {
   collections,
   favorites,
   goals,
+  repoAliases,
   repoAlternatives,
   repoCategories,
   repoGoals,
@@ -19,6 +20,9 @@ import type { RepoCard } from "@/lib/validators/repo";
 import { DIFFICULTY, type Difficulty } from "@/lib/constants";
 import type { Paginated } from "@/lib/validators/common";
 import { seededShuffle } from "@/lib/utils";
+import { kvGetJson, kvSetJson } from "@/server/redis";
+import { env } from "@/lib/env";
+import type { Repo } from "@/server/db/schema";
 
 /**
  * Catalog read layer. Every list endpoint returns the RepoCard shape from
@@ -130,7 +134,7 @@ function publishedBase(userId: string | null) {
 
 const PUBLISHED = eq(repos.status, "published");
 
-export type ExploreOptions = ExploreFilters & {
+export type ExploreOptions = Partial<ExploreFilters> & {
   cursor?: string;
   limit?: number | string;
   userId?: string | null;
@@ -577,4 +581,209 @@ export async function searchRepos(term: string, limit: number, userId: string | 
     .orderBy(desc(repos.trendingScore))
     .limit(limit);
   return Promise.all(rows.map((row) => toCard(row as CardRow)));
+}
+
+/* ---------------------------------------------------------------------------
+   Route resolution, repo aliases and the live GitHub fallback (spec §5).
+   --------------------------------------------------------------------------- */
+
+/** Resolve an old owner/name to the repo's current name (for 301 redirects). */
+export async function findRepoIdByAlias(
+  owner: string,
+  name: string,
+): Promise<{ owner: string; name: string } | null> {
+  const rows = await db
+    .select({ owner: repos.owner, name: repos.name })
+    .from(repoAliases)
+    .innerJoin(repos, eq(repos.id, repoAliases.repoId))
+    .where(
+      and(
+        sql`lower(${repoAliases.oldOwner}) = ${owner.toLowerCase()}`,
+        sql`lower(${repoAliases.oldName}) = ${name.toLowerCase()}`,
+      ),
+    )
+    .limit(1);
+  const row = rows[0];
+  return row ? { owner: row.owner, name: row.name } : null;
+}
+
+export type GitHubRepoInfo = {
+  owner: string;
+  name: string;
+  description: string | null;
+  stars: number;
+  language: string | null;
+  license: string | null;
+  homepageUrl: string | null;
+};
+
+const GITHUB_LOOKUP_TTL_SECONDS = 10 * 60;
+
+/**
+ * Live GitHub lookup for repo page state 3 (spec §5), cached for 10 minutes.
+ * Server-side fetch only to the fixed GitHub API host; never throws.
+ */
+export async function lookupGitHubRepo(owner: string, name: string): Promise<GitHubRepoInfo | null> {
+  const cacheKey = `gh:repo:${owner.toLowerCase()}:${name.toLowerCase()}`;
+  const cached = await kvGetJson<{ found: boolean; info: GitHubRepoInfo | null }>(cacheKey);
+  if (cached) return cached.found ? cached.info : null;
+
+  let found = false;
+  let info: GitHubRepoInfo | null = null;
+  try {
+    const token = env().GITHUB_API_TOKEN;
+    const response = await fetch(
+      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}`,
+      {
+        headers: {
+          Accept: "application/vnd.github+json",
+          "User-Agent": "RepoReel",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        cache: "no-store",
+      },
+    );
+    if (response.status === 200) {
+      const json = (await response.json()) as {
+        owner?: { login?: string };
+        name?: string;
+        description?: string | null;
+        stargazers_count?: number;
+        language?: string | null;
+        license?: { spdx_id?: string | null } | null;
+        homepage?: string | null;
+        archived?: boolean;
+      };
+      if (!json.archived) {
+        found = true;
+        info = {
+          owner: json.owner?.login ?? owner,
+          name: json.name ?? name,
+          description: json.description ?? null,
+          stars: json.stargazers_count ?? 0,
+          language: json.language ?? null,
+          license: json.license?.spdx_id ?? null,
+          homepageUrl: json.homepage ?? null,
+        };
+      }
+    }
+  } catch {
+    // Network failure degrades to "not found" rather than crashing the page.
+  }
+  await kvSetJson(cacheKey, { found, info }, GITHUB_LOOKUP_TTL_SECONDS);
+  return found ? info : null;
+}
+
+export type RepoRouteResult =
+  | { kind: "redirect"; owner: string; name: string }
+  | { kind: "published"; data: RepoPageData }
+  | {
+      kind: "coming_soon";
+      repo: Repo;
+      categories: RepoPageData["categories"];
+      goals: RepoPageData["goals"];
+      isSaved: boolean;
+      saveCount: number;
+    }
+  | { kind: "github"; info: GitHubRepoInfo }
+  | { kind: "not_found" };
+
+const PUBLIC_PENDING_STATUSES = new Set(["approved", "published"]);
+
+/**
+ * Resolve the three repo-page states plus the alias 301 (spec §5). Public
+ * routes return "not_found" for hidden, delisted and unreviewed repos.
+ */
+export async function resolveRepoRoute(
+  owner: string,
+  name: string,
+  userId: string | null,
+): Promise<RepoRouteResult> {
+  const alias = await findRepoIdByAlias(owner, name);
+  if (alias) return { kind: "redirect", owner: alias.owner, name: alias.name };
+
+  const data = await getRepoPageData(owner, name, userId);
+  if (!data) {
+    const info = await lookupGitHubRepo(owner, name);
+    return info ? { kind: "github", info } : { kind: "not_found" };
+  }
+
+  if (!PUBLIC_PENDING_STATUSES.has(data.repo.status)) return { kind: "not_found" };
+
+  if (data.repo.status === "published" && data.video?.status === "published") {
+    return { kind: "published", data };
+  }
+  return {
+    kind: "coming_soon",
+    repo: data.repo,
+    categories: data.categories,
+    goals: data.goals,
+    isSaved: data.isSaved,
+    saveCount: data.saveCount,
+  };
+}
+
+/** Published repos + taxonomy + collections for the sitemap (spec §14.3). */
+export async function getSitemapData() {
+  const [repoRows, categoryRows, goalRows, collectionRows] = await Promise.all([
+    db
+      .select({
+        owner: repos.owner,
+        name: repos.name,
+        title: repos.title,
+        tagline: repos.tagline,
+        summary: repos.summary,
+        updatedAt: repos.updatedAt,
+        publishedAt: repos.publishedAt,
+      })
+      .from(repos)
+      .where(PUBLISHED)
+      .orderBy(desc(repos.trendingScore)),
+    db.select({ slug: categories.slug }).from(categories).where(eq(categories.isActive, true)).orderBy(asc(categories.sort)),
+    db.select({ slug: goals.slug }).from(goals).where(eq(goals.isActive, true)).orderBy(asc(goals.sort)),
+    db.select({ slug: collections.slug, updatedAt: collections.updatedAt }).from(collections).where(eq(collections.isPublished, true)).orderBy(asc(collections.sort)),
+  ]);
+  return { repos: repoRows, categories: categoryRows, goals: goalRows, collections: collectionRows };
+}
+
+/** Lightweight published-repo lookup for the /api/og/repo route. */
+export async function getPublishedRepoForOg(owner: string, name: string) {
+  const rows = await db
+    .select({
+      id: repos.id,
+      owner: repos.owner,
+      name: repos.name,
+      title: repos.title,
+      tagline: repos.tagline,
+      difficulty: repos.difficulty,
+      cost: repos.cost,
+      stars: repos.stars,
+      language: repos.language,
+    })
+    .from(repos)
+    .where(
+      and(
+        sql`lower(${repos.owner}) = ${owner.toLowerCase()}`,
+        sql`lower(${repos.name}) = ${name.toLowerCase()}`,
+        PUBLISHED,
+      ),
+    )
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+/** Lightweight published-collection lookup for the /api/og/list route. */
+export async function getCollectionForOg(id: string) {
+  const rows = await db
+    .select({ id: collections.id, title: collections.title, description: collections.description })
+    .from(collections)
+    .where(and(eq(collections.id, id), eq(collections.isPublished, true)))
+    .limit(1);
+  const collection = rows[0];
+  if (!collection) return null;
+  const countRows = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(collectionItems)
+    .where(eq(collectionItems.collectionId, collection.id));
+  return { ...collection, count: countRows[0]?.count ?? 0 };
 }

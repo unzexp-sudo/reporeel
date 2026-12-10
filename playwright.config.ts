@@ -14,11 +14,14 @@ export default defineConfig({
     trace: "on-first-retry",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  // E2E_AUTH_BYPASS is forbidden when NODE_ENV=production (spec 3.5), and
+  // `next start` always runs in production mode, so the E2E server runs in dev
+  // mode where the test-only auth route is allowed to exist.
   webServer: {
-    command: `npm run build && npx next start -p ${PORT}`,
+    command: `npx next dev -p ${PORT}`,
     url: `http://127.0.0.1:${PORT}/api/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,
-    env: { E2E_AUTH_BYPASS: "true" },
+    env: { E2E_AUTH_BYPASS: "true", NODE_ENV: "development" },
   },
 });

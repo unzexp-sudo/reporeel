@@ -4,6 +4,13 @@ import { badRequest, ApiError } from "@/server/api/errors";
 import { checkRateLimit, clientIp, rateLimitResponse, type RateLimitName } from "@/server/rate-limit";
 import { getCurrentUser, type SessionUser } from "@/server/auth/session";
 
+/**
+ * Route-handler wrapper that turns thrown `ApiError`s (and anything else) into
+ * the spec section 9 error envelope. Re-exported here so route modules have a
+ * single import for request helpers.
+ */
+export { withErrorHandling } from "@/server/api/errors";
+
 export type ApiContext = {
   ip: string;
   user: SessionUser | null;

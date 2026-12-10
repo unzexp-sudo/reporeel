@@ -55,7 +55,16 @@ class MemoryStore {
   }
 }
 
-const memory = new MemoryStore();
+declare global {
+  // eslint-disable-next-line no-var
+  var __rrMemoryStore: MemoryStore | undefined;
+}
+
+/**
+ * Kept on globalThis so a dev-server hot reload does not silently drop rate
+ * limit counters or admin MFA flags. Production uses Redis anyway.
+ */
+const memory: MemoryStore = (globalThis.__rrMemoryStore ??= new MemoryStore());
 let client: Redis | null = null;
 let connecting: Promise<Redis | null> | null = null;
 let warned = false;

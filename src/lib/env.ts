@@ -104,7 +104,12 @@ export function env(): AppEnv {
     );
   }
   if (value.NODE_ENV === "production" && value.S3_LOCAL_STUB) {
-    throw new Error("S3_LOCAL_STUB must never be set in production.");
+    // `next build` forces NODE_ENV=production even for local production builds,
+    // so this cannot be a hard failure. Readiness refuses to serve in
+    // production with the local stub enabled instead (see /api/ready).
+    console.warn(
+      "[env] S3_LOCAL_STUB is enabled with NODE_ENV=production. This is only valid for local production builds; /api/ready will report not-ready and the deploy must set S3_LOCAL_STUB=false.",
+    );
   }
 
   cached = value;

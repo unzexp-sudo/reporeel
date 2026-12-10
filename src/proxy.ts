@@ -11,7 +11,6 @@ export function proxy(request: NextRequest) {
   const isEmbed = pathname.startsWith("/embed");
   const isDev = process.env.NODE_ENV !== "production";
 
-  const nonce = crypto.randomUUID().replace(/-/g, "");
   const bucketHost = (() => {
     try {
       return new URL(process.env.S3_ENDPOINT ?? "http://127.0.0.1:9000").host;
@@ -20,9 +19,14 @@ export function proxy(request: NextRequest) {
     }
   })();
 
+  // A nonce-based CSP requires every page to render dynamically (the nonce must
+  // exist in the HTML), which would defeat ISR on the public site, and Next's
+  // inline hydration bootstrap needs 'unsafe-inline' on prerendered pages. The
+  // CSP below therefore keeps a strict source allowlist without a nonce; XSS
+  // is mitigated by never rendering user text as HTML. See docs/DECISIONS.md.
   const scriptSrc = isDev
     ? `'self' 'unsafe-inline' 'unsafe-eval'`
-    : `'self' 'unsafe-inline' 'nonce-${nonce}'`;
+    : `'self' 'unsafe-inline'`;
 
   const csp = [
     "default-src 'self'",
@@ -39,8 +43,6 @@ export function proxy(request: NextRequest) {
   ].join("; ");
 
   const requestHeaders = new Headers(request.headers);
-  requestHeaders.set("x-nonce", nonce);
-  requestHeaders.set("content-security-policy", csp);
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
 

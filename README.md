@@ -40,6 +40,22 @@ npm run test:e2e
 npm run build
 ```
 
+## Testing
+
+- **Unit** (`tests/unit/`): cursor encoding/tamper handling, GitHub URL and
+  `owner/repo` parsing, the full permission matrix, validators, admin TOTP
+  crypto, and skip-if-absent contracts for scoring, trending, README feature
+  detection and guest-favorites merge.
+- **Integration** (`tests/integration/`, real Postgres): keyset pagination
+  without duplicates or gaps, the append-only `audit_log` trigger, and
+  account-deletion cascades. Tests create their own rows and clean up.
+- **End-to-end** (`tests/e2e/`, Playwright on port 3100): smoke checks, security
+  headers and axe accessibility scans.
+
+CI runs the whole suite (`.github/workflows/ci.yml`): install, typecheck, lint,
+unit + integration against Postgres 16 and Redis, build, and a separate
+Playwright job.
+
 ## Docs
 
 - `docs/SETUP.md` — human setup checklist (OAuth apps, Railway, buckets, admins)

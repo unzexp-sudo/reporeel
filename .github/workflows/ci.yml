@@ -1,0 +1,129 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# Shared, validated environment. Local secrets are never committed; CI
+# supplies only non-secret dev values (real keys come from GitHub secrets).
+x-env: &env
+  NODE_ENV: test
+  NEXT_PUBLIC_SITE_URL: http://localhost:3000
+  BETTER_AUTH_URL: http://localhost:3000
+  BETTER_AUTH_SECRET: ci-only-secret-change-me-32chars
+  DATABASE_URL: postgres://postgres:postgres@localhost:5432/reporeel
+  REDIS_URL: redis://localhost:6379
+  S3_LOCAL_STUB: "true"
+  # 32-byte base64 key for AES-256-GCM TOTP secret encryption.
+  ADMIN_TOTP_ENCRYPTION_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+
+jobs:
+  verify:
+    name: Typecheck, lint, tests and build
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: reporeel
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Apply migrations
+        env: *env
+        run: npm run db:migrate
+      - name: Apply triggers and indexes
+        env: *env
+        run: npx tsx scripts/db-extras.ts
+      - name: Typecheck
+        env: *env
+        run: npm run typecheck
+      - name: Lint
+        env: *env
+        run: npm run lint
+      - name: Unit and integration tests
+        env: *env
+        run: npm test
+      - name: Build
+        env: *env
+        run: npm run build
+
+  e2e:
+    name: Playwright end-to-end
+    runs-on: ubuntu-latest
+    needs: verify
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: reporeel
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+      - name: Apply migrations
+        env: *env
+        run: npm run db:migrate
+      - name: Apply triggers and indexes
+        env: *env
+        run: npx tsx scripts/db-extras.ts
+      - name: Run Playwright
+        env:
+          <<: *env
+          E2E_AUTH_BYPASS: "true"
+          PLAYWRIGHT_PORT: "3100"
+        run: npm run test:e2e
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

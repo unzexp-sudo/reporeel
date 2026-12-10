@@ -5,6 +5,7 @@ import { ThemeProvider } from "next-themes";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sonner";
 import { LoginDialogProvider } from "@/components/auth/login-dialog-provider";
+import { LoginIntentReplay } from "@/components/auth/login-intent";
 import { STORAGE_KEYS } from "@/lib/constants";
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -32,6 +33,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <QueryClientProvider client={queryClient}>
         <LoginDialogProvider>
           {children}
+          <LoginIntentReplay />
           <Toaster
             position="bottom-center"
             toastOptions={{

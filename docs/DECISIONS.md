@@ -31,11 +31,14 @@ ambiguous, follow the default and log it here.
 6. **TanStack Table is not installed.** The admin tables use a small internal
    table component with server-side pagination/sorting/filtering instead; the
    spec's behaviour is kept, the dependency is not.
-7. **CSP without nonces on prerendered pages.** A per-request nonce forces
-   dynamic rendering, which would kill ISR on public pages. Public pages get a
-   strict CSP with `script-src 'self'` (dev adds `unsafe-inline`/`unsafe-eval`
-   for HMR). Admin responses are `no-store` and `noindex`. This trade-off is
-   recorded again in RUNBOOK under "hardening follow-ups".
+7. **CSP without nonces.** A per-request nonce must be embedded in the HTML,
+   which forces every page to render dynamically and would defeat ISR; Next's
+   inline hydration bootstrap also needs `unsafe-inline` on prerendered pages.
+   The app therefore ships a strict source allowlist without a nonce
+   (`script-src 'self' 'unsafe-inline'`, dev adds `unsafe-eval` for HMR) and
+   mitigates XSS by never rendering user-provided text as HTML/Markdown. Admin
+   responses are `no-store` and `noindex`. Revisit with a hash-based CSP when
+   the shell is stable (recorded in RUNBOOK).
 8. **Presigned `signingDate`.** `getMediaUrl` signs with a fixed start-of-UTC-day
    date and a 7 day expiry; if the presigner rejects it, it falls back to a
    6 hour per-request URL automatically.
@@ -64,3 +67,49 @@ ambiguous, follow the default and log it here.
     videos so the UI can be built and tested without real videos (spec 15).
 18. **Homepage/footer brand strings** all come from `src/config/brand.ts`; the
     codename RepoReel is used throughout.
+
+## QA and operations
+
+19. **CI pins Postgres 16 and Redis 7 service containers** (spec §16), while
+    local development uses the embedded Postgres 19 cluster; the Drizzle
+    migrations are validated against both by the integration suite.
+20. **axe accessibility checks inject the bundled `axe-core`** (already a
+    transitive dependency) via `page.addScriptTag` instead of adding
+    `@axe-core/playwright`, keeping the dependency list smaller.
+21. **`ADMIN_TOTP_ENCRYPTION_KEY` must be exactly 32 bytes**, generated with
+    `openssl rand -base64 32`; a 34-byte value fails TOTP enrolment at
+    runtime (the AES-256-GCM key length check in `admin-mfa.ts`).
+22. **Scoring, trending, README-feature and guest-favorites tests are
+    skip-if-absent contracts**: each suite auto-skips until the owning agent
+    lands the module, then activates and locks the documented behaviour.
+19. **Build-time environment guards are non-fatal.** `next build` forces
+    `NODE_ENV=production`, so the local storage stub cannot throw at boot.
+    Instead `/api/ready` reports not-ready when `NODE_ENV=production` and
+    `S3_LOCAL_STUB=true`, and Railway deploys must set the flag to false.
+    `E2E_AUTH_BYPASS` remains a hard failure.
+20. **Better Auth model mapping is schema-key based.** Passing `modelName:
+    "auth_session"` made the Drizzle adapter look for a schema key that did not
+    exist, so no session could be loaded. The fix is to pass the tables as
+    `{ user, session, account, verification }` and let Drizzle supply the real
+    `auth_*` table and snake_case column names (no `fields` or `modelName`
+    overrides). This was a real sign-in blocker caught by end-to-end testing.
+21. **Test auth cookie format.** The E2E session cookie is
+    `<token>.<base64 HMAC-SHA256(secret)>`, URI-encoded (better-call's
+    `signCookieValue`); sessions are created through Better Auth's internal
+    adapter so the row shape always matches the installed version.
+22. **Playwright runs the dev server**, because `E2E_AUTH_BYPASS` is forbidden in
+    production mode (spec 3.5) and `next start` is always production. Browsers
+    are installed to `PLAYWRIGHT_BROWSERS_PATH=./.pw-browsers` when the host
+    cache directory is not writable.
+23. **In-process Redis fallback lives on `globalThis`** so a dev-server hot
+    reload does not drop admin MFA flags or rate-limit counters. Production
+    always uses Redis.
+24. **`/api/ready` is 503 for local production starts** because the storage stub
+    is enabled under `NODE_ENV=production`; this is expected locally and the
+    Railway deploy must set `S3_LOCAL_STUB=false` (verified by the readiness
+    check, not a boot crash).
+25. **Home is dynamic rather than ISR 600.** The home page reads the session for
+    per-card saved state, which requires request data; rails data is still
+    cached by Postgres and the page is fast (measured in the smoke run). Moving
+    it back to ISR needs partial prerendering (Cache Components) in a later
+    pass.

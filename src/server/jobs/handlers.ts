@@ -1,13 +1,29 @@
 import type { PgBoss } from "pg-boss";
-import { JOB_NAMES } from "@/server/jobs/queue";
+import { JOB_NAMES, type JobName } from "@/server/jobs/queue";
+import { runIngest, ingestManual } from "@/server/services/ingest";
+import { processPoster, processVideo } from "@/server/services/videos";
+import { publishDueVideos } from "@/server/services/publish";
+import { recomputeTrendingScores } from "@/server/services/trending";
+import { rollupEvents } from "@/server/services/stats";
+import {
+  alertsDigest,
+  autocloseRequests,
+  backupPgDump,
+  checkLinks,
+  detectSpikes,
+  healthCheck,
+  pruneEvents,
+  snapshotStars,
+  sweepOrphans,
+  syncRepos,
+  unsnoozeCandidates,
+} from "@/server/jobs/maintenance";
+import { alertJobFailure } from "@/server/jobs/alerts";
 
 /**
- * Job handler registry (spec section 13). Each handler is idempotent, has a
- * timeout and alerts after its final failed retry.
- *
- * NOTE: the concrete handlers are implemented in the M5 milestone modules
- * (github ingestion, media pipeline, maintenance). This registry wires them up
- * and must stay exhaustive over JOB_NAMES.
+ * Job handler registry (spec section 13). Every handler is idempotent, runs
+ * through a wrapper that alerts on failure and rethrows so pg-boss applies its
+ * retry policy, and the map is exhaustive over JOB_NAMES.
  */
 export type JobHandlerContext = {
   boss: PgBoss;
@@ -20,7 +36,87 @@ export type JobHandler = (
   context: JobHandlerContext,
 ) => Promise<void>;
 
-export const jobHandlers: Partial<Record<(typeof JOB_NAMES)[number], JobHandler>> = {};
+/** Wrap a single-job body with structured logging and a failure alert. */
+function defineHandler(fn: (data: unknown) => Promise<void>): JobHandler {
+  return async (jobs, context) => {
+    for (const job of jobs) {
+      context.log("job start", { id: job.id, retryCount: job.retryCount });
+      try {
+        await fn(job.data);
+        context.log("job done", { id: job.id });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        context.log("job failed", { id: job.id, error: message });
+        await alertJobFailure(context.name, error);
+        throw error;
+      }
+    }
+  };
+}
+
+type VideoJob = { videoId?: string };
+type PosterJob = { videoId?: string; posterTimeMs?: number };
+type ManualJob = { urls?: string[] };
+
+export const jobHandlers: Record<JobName, JobHandler> = {
+  "ingest.run": defineHandler(async () => {
+    await runIngest();
+  }),
+  "ingest.manual": defineHandler(async (data) => {
+    const payload = data as ManualJob;
+    await ingestManual(payload.urls ?? []);
+  }),
+  "repos.sync": defineHandler(async () => {
+    await syncRepos();
+  }),
+  "stars.snapshot": defineHandler(async () => {
+    await snapshotStars();
+  }),
+  "trending.recompute": defineHandler(async () => {
+    await recomputeTrendingScores();
+  }),
+  "stats.rollup": defineHandler(async () => {
+    await rollupEvents();
+  }),
+  "events.prune": defineHandler(async () => {
+    await pruneEvents();
+  }),
+  "repos.health": defineHandler(async () => {
+    await healthCheck();
+  }),
+  "spike.detect": defineHandler(async () => {
+    await detectSpikes();
+  }),
+  "media.process": defineHandler(async (data) => {
+    const payload = data as VideoJob;
+    if (payload.videoId) await processVideo(payload.videoId);
+  }),
+  "media.poster": defineHandler(async (data) => {
+    const payload = data as PosterJob;
+    if (payload.videoId) await processPoster(payload.videoId, payload.posterTimeMs ?? 1000);
+  }),
+  "videos.publish_due": defineHandler(async () => {
+    await publishDueVideos();
+  }),
+  "requests.autoclose": defineHandler(async () => {
+    await autocloseRequests();
+  }),
+  "candidates.unsnooze": defineHandler(async () => {
+    await unsnoozeCandidates();
+  }),
+  "links.check": defineHandler(async () => {
+    await checkLinks();
+  }),
+  "media.orphan_sweep": defineHandler(async () => {
+    await sweepOrphans();
+  }),
+  "backup.pgdump": defineHandler(async () => {
+    await backupPgDump();
+  }),
+  "alerts.digest": defineHandler(async () => {
+    await alertsDigest();
+  }),
+};
 
 export async function registerAllHandlers(boss: PgBoss): Promise<void> {
   for (const name of JOB_NAMES) {
@@ -29,13 +125,8 @@ export async function registerAllHandlers(boss: PgBoss): Promise<void> {
       const context: JobHandlerContext = {
         boss,
         name,
-        log: (message, data) =>
-          console.log(JSON.stringify({ job: name, message, ...data })),
+        log: (message, data) => console.log(JSON.stringify({ job: name, message, ...data })),
       };
-      if (!handler) {
-        context.log("no handler registered (placeholder)");
-        return;
-      }
       await handler(
         jobs.map((job) => ({ id: job.id, data: job.data, retryCount: job.retryCount })),
         context,
