@@ -68,36 +68,46 @@ candidate repos; it must not have write or private-repo scopes.
 
 ## 4. Railway deployment
 
-Hosting is Railway only: web, worker, Postgres, Redis and two Buckets.
+Hosting is Railway only: web, worker, Postgres, Redis and two Buckets. There
+is no Dockerfile in this repo; Railway builds it with Nixpacks (`nixpacks.toml`
+adds `ffmpeg` and `postgresql-client`, which the worker needs).
 
 1. Create a Railway project and add these services:
    - **Postgres** (system of record, also hosts the pg-boss queue).
    - **Redis** (rate limiting, admin MFA flags, short-lived cache).
    - **Bucket** (private, S3-compatible) for media — `S3_BUCKET_MEDIA`.
    - **Bucket** for nightly dumps — `S3_BUCKET_BACKUPS`.
-2. Add two services from this GitHub repo:
-   - **web** → `Dockerfile.web`, `output: "standalone"`, health check
-     `/api/health`, pre-deploy command `npm run db:migrate`. One replica to
-     start (the ISR cache is per instance).
-   - **worker** → `Dockerfile.worker` (adds ffmpeg + postgresql-client),
-     no public domain.
-3. Wire variables using Railway references:
+2. Add two services from this GitHub repo, both rooted at the repo:
+   - **web** — start `npm run start`, health check `/api/health`,
+     pre-deploy command `npm run db:migrate`. One replica to start.
+   - **worker** — start `npm run worker:prod`, no public domain.
+   Leave the build command at the Nixpacks default (`npm run build`).
+3. The build intentionally needs **no database and no secrets**: every route
+   that reads Postgres is marked `dynamic = "force-dynamic"`, so `next build`
+   succeeds in the build container. Only `NEXT_PUBLIC_SITE_URL` matters at
+   build time because it is inlined into client bundles — set it before the
+   first build.
+4. Wire variables using Railway references:
    - `DATABASE_URL` and `REDIS_URL` from the private-network
      (`*.railway.internal`) URLs, not the public proxy URLs.
    - `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`
-     from the media bucket’s injected variables.
-4. Attach the custom domain to **web** and set `NEXT_PUBLIC_SITE_URL` and
+     from the media bucket's injected variables.
+5. Attach the custom domain to **web** and set `NEXT_PUBLIC_SITE_URL` and
    `BETTER_AUTH_URL` to `https://your-domain`.
-5. Create `BETTER_AUTH_SECRET` (a long random string, 32+ chars) and
+6. Create `BETTER_AUTH_SECRET` (a long random string, 32+ chars) and
    `ADMIN_TOTP_ENCRYPTION_KEY` (a 32-byte key):
    ```bash
    openssl rand -base64 32
    ```
-6. Set `ADMIN_BOOTSTRAP_OWNERS` to a comma-separated list of verified emails
+7. Set `ADMIN_BOOTSTRAP_OWNERS` to a comma-separated list of verified emails
    that become Owner on first sign-in. Sign in once, then enrol TOTP (the
    admin panel shows the QR code on first visit).
-7. Add `DEEPSEEK_API_KEY` (AI classification/drafting) and
+8. Add `DEEPSEEK_API_KEY` (AI classification/drafting) and
    `ALERT_WEBHOOK_URL` (a Slack- or Discord-compatible webhook).
+
+The minimum set for a working deploy is `DATABASE_URL`, `BETTER_AUTH_SECRET`,
+`NEXT_PUBLIC_SITE_URL` and `BETTER_AUTH_URL`; `/api/ready` stays red until
+`REDIS_URL` and the bucket variables are present too.
 
 ## 5. Environment variables
 

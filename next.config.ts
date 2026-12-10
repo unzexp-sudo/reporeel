@@ -3,13 +3,12 @@ import type { NextConfig } from "next";
 /**
  * RepoReel next.config.
  *
- * Note: the app intentionally uses the classic ISR model (route segment
- * `revalidate`, fetch caching) rather than Cache Components, because the build
- * specification (section 5) is written against `revalidate` semantics and a
- * large part of the app is prerendered per-route. See docs/DECISIONS.md.
+ * Rendering: database-backed routes opt into `dynamic = "force-dynamic"` so
+ * `next build` never needs Postgres or the full server environment (CI and
+ * Railway build containers have neither). Global catalog pages keep route
+ * segment `revalidate` where they do not read per-user state.
  */
 const nextConfig: NextConfig = {
-  output: "standalone",
   poweredByHeader: false,
   reactStrictMode: true,
   serverExternalPackages: ["sharp", "pg", "postgres", "pg-boss"],

@@ -11,7 +11,10 @@ import { brand } from "@/config/brand";
 import { absoluteUrl } from "@/lib/utils";
 import type { HomepageSection } from "@/config/settings-defaults";
 
-export const revalidate = 600;
+// The home page personalises saved/liked state per visitor and reads Postgres,
+// so it renders per request rather than being prerendered during `next build`
+// (the build environment has no database access).
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   return {

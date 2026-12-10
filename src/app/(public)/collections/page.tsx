@@ -4,7 +4,10 @@ import { CollectionCard } from "@/components/catalog/collection-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { buildMetadata } from "@/lib/seo";
 
-export const revalidate = 3600;
+// Data comes from Postgres, which is not reachable from `next build` in CI or
+// on Railway, so this page renders per request instead of being prerendered.
+// The query is cheap and the collection cards are the only output.
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = buildMetadata({
   title: "Collections",

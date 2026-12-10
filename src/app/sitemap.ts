@@ -8,7 +8,12 @@ import { brand } from "@/config/brand";
  * sitemap.xml (spec §14.3): published repos (with a video sitemap using
  * player_loc = the embed URL, no expiring content_loc), taxonomy and
  * collections. Cached for 1 hour so the database is not hit on every crawl.
+ *
+ * Generated per request: the database is not reachable from `next build` in CI
+ * or on Railway, and the Redis cache below already keeps crawler traffic cheap.
  */
+export const dynamic = "force-dynamic";
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = publicConfig.siteUrl;
 
