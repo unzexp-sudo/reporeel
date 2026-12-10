@@ -12,6 +12,12 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
     trace: "on-first-retry",
+    // Containerised/CI runners and some sandboxed hosts cannot use the Chromium
+    // sandbox; the tests only touch localhost so this is safe.
+    launchOptions: { args: ["--no-sandbox", "--disable-dev-shm-usage"] },
+    // PW_CHANNEL=chrome lets a local run use the installed browser when the
+    // Playwright browser download is unavailable (e.g. restricted sandboxes).
+    ...(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {}),
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   // E2E_AUTH_BYPASS is forbidden when NODE_ENV=production (spec 3.5), and

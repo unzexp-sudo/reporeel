@@ -17,7 +17,9 @@ export function CategoryTile({ category }: { category: CategoryTileData }) {
       <span className="flex items-center gap-2">
         <span
           className="grid size-8 place-items-center rounded-[8px] text-sm"
-          style={category.color ? { backgroundColor: category.color + "22", color: category.color } : undefined}
+          // Tinted background keeps the category colour identity while the
+          // initials use the ink token so contrast passes WCAG AA (axe flag).
+          style={category.color ? { backgroundColor: category.color + "22", color: "var(--ink)" } : undefined}
           aria-hidden="true"
         >
           {category.icon ? category.icon.slice(0, 2) : category.name.slice(0, 1)}

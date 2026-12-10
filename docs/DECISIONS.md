@@ -113,3 +113,19 @@ ambiguous, follow the default and log it here.
     cached by Postgres and the page is fast (measured in the smoke run). Moving
     it back to ISR needs partial prerendering (Cache Components) in a later
     pass.
+26. **Contrast-safe design tokens.** Axe flagged WCAG AA failures, so the light
+    theme tokens were darkened: muted #6b6560, accent #5b4be0, success #166534,
+    warning #92400e, danger #b91c1c. Category tiles keep the per-category colour
+    as a tint but render initials in the ink token.
+27. **Accessible name must match visible text.** The search trigger's keyboard
+    hint is rendered as a CSS ::after pseudo-element (decorative), so the
+    visible and accessible text is exactly "Search" (axe
+    label-content-name-mismatch).
+28. **OG cards never fetch remote fonts.** Satori falls back to a Google font for
+    missing glyphs, which is both a spec 14.1 violation and an error in
+    restricted networks; the card uses only Geist and plain ASCII labels
+    ("1,200 stars" instead of a star glyph).
+29. **Playwright in restricted hosts.** PW_CHANNEL=chrome runs the suite against
+    the installed browser when the Playwright download is unavailable; launches
+    use --no-sandbox; axe scans wait for networkidle + 600 ms so streamed
+    sections are present. allowedDevOrigins permits 127.0.0.1.

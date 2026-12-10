@@ -25,6 +25,10 @@ export async function runAxe(page: Page): Promise<AxeRun> {
 
 /** Fail on critical or serious violations (WCAG AA blockers). */
 export async function expectA11yClean(page: Page): Promise<void> {
+  // Scan the settled page: streamed/Suspense content and hover-only layers
+  // must be present before axe measures contrast and names.
+  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.waitForTimeout(600);
   await injectAxe(page);
   const results = await runAxe(page);
   const blockers = results.violations.filter(

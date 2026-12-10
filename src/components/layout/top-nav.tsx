@@ -46,14 +46,10 @@ export function TopNav({ onOpenSearch }: { onOpenSearch: () => void }) {
         <button
           type="button"
           onClick={onOpenSearch}
-          className="group flex h-9 flex-1 items-center gap-2 rounded-[10px] border border-line bg-surface px-3 text-sm text-muted transition-colors hover:border-muted/40 sm:max-w-xs"
-          aria-label="Search"
+          className="group flex h-9 flex-1 items-center gap-2 rounded-[10px] border border-line bg-surface px-3 text-sm text-muted transition-colors hover:border-muted/40 sm:max-w-xs sm:after:ml-auto sm:after:block sm:after:rounded sm:after:border sm:after:border-line sm:after:px-1.5 sm:after:py-0.5 sm:after:font-mono sm:after:text-[10px] sm:after:text-muted sm:after:content-['⌘K']"
         >
           <Search className="size-4" />
           <span className="truncate">Search</span>
-          <kbd className="ml-auto hidden rounded border border-line px-1.5 py-0.5 font-mono text-[10px] text-muted sm:block">
-            ⌘K
-          </kbd>
         </button>
 
         <nav className="hidden items-center gap-1 sm:flex" aria-label="Primary">

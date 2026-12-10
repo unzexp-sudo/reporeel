@@ -12,17 +12,17 @@
   --surface-2: #f5f5f4;
   --line: #e7e5e4;
   --ink: #1c1917;
-  --muted: #78716c;
-  --accent: #6d5ef5;
+  --muted: #6b6560;
+  --accent: #5b4be0;
   --accent-fg: #ffffff;
   --accent-soft: #efedfe;
-  --success: #16a34a;
+  --success: #166534;
   --success-soft: #eaf7ef;
-  --warning: #d97706;
+  --warning: #92400e;
   --warning-soft: #fdf3e3;
-  --danger: #dc2626;
+  --danger: #b91c1c;
   --danger-soft: #fdecec;
-  --ring: #6d5ef5;
+  --ring: #5b4be0;
 }
 
 .dark {
