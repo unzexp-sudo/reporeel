@@ -54,7 +54,11 @@ export default async function HomePage() {
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-8">
       <section className="flex flex-col items-center gap-4 py-8 text-center sm:py-14">
-        <h1 className="max-w-2xl text-balance text-3xl font-semibold tracking-tight text-ink sm:text-5xl">
+        {/* `text-wrap` overrides the global balanced wrapping on headings:
+            balance split this headline as "GitHub repos explained" /
+            "in 60 seconds…", orphaning the preposition. Greedy wrapping keeps
+            "in" on the first line at every width. */}
+        <h1 className="max-w-3xl text-wrap text-3xl font-semibold tracking-tight text-ink sm:text-5xl">
           {heroHeadline}
         </h1>
         <p className="max-w-xl text-pretty text-muted sm:text-lg">{heroSubline}</p>
