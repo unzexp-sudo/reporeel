@@ -6,6 +6,7 @@ import { adminMembers, profiles } from "@/server/db/schema";
 import { ApiError, forbidden, notFound, unauthorized } from "@/server/api/errors";
 import { can, type Capability, STEP_UP_CAPABILITIES } from "@/server/auth/permissions";
 import { hasStepUp, isMfaVerified, isLockedOut } from "@/server/auth/admin-mfa";
+import { env } from "@/lib/env";
 import type { AdminRole } from "@/lib/constants";
 
 export type SessionUser = {
@@ -94,6 +95,20 @@ export type AdminLookup = {
   totpEnrolled: boolean;
 };
 
+/**
+ * Break-glass promotion. Any signed-in account whose email is listed in
+ * ADMIN_BOOTSTRAP_OWNERS becomes an Owner the next time an admin surface is
+ * loaded — not only at first sign-up. Without this, a deploy that shipped
+ * before the owner created an account could never be administered, because the
+ * sign-up hook runs exactly once and only for brand-new users.
+ */
+async function promoteBootstrapOwner(userId: string, email: string): Promise<boolean> {
+  const allowed = env().ADMIN_BOOTSTRAP_OWNERS.map((value) => value.toLowerCase());
+  if (!allowed.includes(email.trim().toLowerCase())) return false;
+  await db.insert(adminMembers).values({ userId, role: "owner" }).onConflictDoNothing();
+  return true;
+}
+
 /** Admin membership without capability checks (used by the MFA enrollment flow). */
 export async function getAdminMembership(): Promise<AdminLookup | null> {
   const session = await getSession();
@@ -107,7 +122,16 @@ export async function getAdminMembership(): Promise<AdminLookup | null> {
     .where(eq(adminMembers.userId, session.user.id))
     .limit(1);
   const member = rows[0];
-  if (!member) return null;
+  if (!member) {
+    const promoted = await promoteBootstrapOwner(session.user.id, session.user.email);
+    if (!promoted) return null;
+    return {
+      sessionId: session.sessionId,
+      userId: session.user.id,
+      role: "owner",
+      totpEnrolled: false,
+    };
+  }
   return {
     sessionId: session.sessionId,
     userId: session.user.id,
