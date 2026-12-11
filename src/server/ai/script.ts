@@ -42,6 +42,9 @@ export async function generateScript(
     messages: [{ role: "user", content: buildScriptPrompt(input) }],
     response_format: { type: "json_object" },
     temperature: 0.4,
+    // The pro tier is a reasoning model: reasoning tokens count against the
+    // completion budget, so leave headroom or the JSON gets truncated.
+    max_tokens: 4000,
   });
 
   await recordAiUsage({

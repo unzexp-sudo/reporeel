@@ -61,8 +61,8 @@ const serverSchema = z.object({
 
   DEEPSEEK_API_KEY: optionalString,
   DEEPSEEK_BASE_URL: z.string().url().default("https://api.deepseek.com"),
-  DEEPSEEK_MODEL_FAST: z.string().default("deepseek-chat"),
-  DEEPSEEK_MODEL_WRITER: z.string().default("deepseek-reasoner"),
+  DEEPSEEK_MODEL_FAST: z.string().default("deepseek-flash"),
+  DEEPSEEK_MODEL_WRITER: z.string().default("deepseek-v4-pro"),
   AI_DAILY_BUDGET_USD: z.coerce.number().nonnegative().default(5),
 
   ELEVENLABS_API_KEY: optionalString,
