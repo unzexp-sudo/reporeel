@@ -1,7 +1,7 @@
 import OpenAI from "openai";
 import { env } from "@/lib/env";
 import { pipelineScriptSchema, type PipelineScript } from "@/lib/validators/pipeline";
-import { recordAiUsage, aiBudgetExceeded } from "@/server/ai/usage";
+import { recordAiUsage } from "@/server/ai/usage";
 import { buildScriptPrompt, type ScriptPromptInput } from "@/server/ai/prompts/script";
 
 /**
@@ -28,10 +28,6 @@ function stripFences(text: string): string {
 export async function generateScript(
   input: ScriptPromptInput & { repoId: string },
 ): Promise<PipelineScript> {
-  if (await aiBudgetExceeded()) {
-    throw new Error("Daily AI budget reached. Increase AI_DAILY_BUDGET_USD or try tomorrow.");
-  }
-
   const model = env().DEEPSEEK_MODEL_WRITER;
   const completion = await getClient().chat.completions.create({
     model,

@@ -1,4 +1,5 @@
 import type { PgBoss } from "pg-boss";
+import { env } from "@/lib/env";
 import { JOB_NAMES, type JobName } from "@/server/jobs/queue";
 import { runIngest, ingestManual } from "@/server/services/ingest";
 import { processPoster, processVideo } from "@/server/services/videos";
@@ -128,19 +129,34 @@ export const jobHandlers: Record<JobName, JobHandler> = {
   }),
 };
 
+/**
+ * How many jobs of one name may run at once. Each registered worker is an
+ * independent poller, so N workers mean N overlapping jobs. Renders are capped
+ * low on purpose: each one launches headless Chrome, and a small container will
+ * run out of memory long before it runs out of CPU.
+ */
+function concurrencyFor(name: JobName): number {
+  if (name === "pipeline.render") return Math.max(1, env().PIPELINE_RENDER_CONCURRENCY);
+  if (name === "pipeline.script") return Math.max(1, env().PIPELINE_SCRIPT_CONCURRENCY);
+  return 1;
+}
+
 export async function registerAllHandlers(boss: PgBoss): Promise<void> {
   for (const name of JOB_NAMES) {
     const handler = jobHandlers[name];
-    await boss.work(name, async (jobs) => {
-      const context: JobHandlerContext = {
-        boss,
-        name,
-        log: (message, data) => console.log(JSON.stringify({ job: name, message, ...data })),
-      };
-      await handler(
-        jobs.map((job) => ({ id: job.id, data: job.data, retryCount: job.retryCount })),
-        context,
-      );
-    });
+    const workers = concurrencyFor(name);
+    for (let index = 0; index < workers; index += 1) {
+      await boss.work(name, async (jobs) => {
+        const context: JobHandlerContext = {
+          boss,
+          name,
+          log: (message, data) => console.log(JSON.stringify({ job: name, worker: index, message, ...data })),
+        };
+        await handler(
+          jobs.map((job) => ({ id: job.id, data: job.data, retryCount: job.retryCount })),
+          context,
+        );
+      });
+    }
   }
 }

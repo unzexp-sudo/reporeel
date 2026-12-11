@@ -71,7 +71,11 @@ export const JOB_DEFAULTS: Record<JobName, JobDefinition> = Object.fromEntries(
       retryDelay: 30,
       retryBackoff: true,
       expireInSeconds: name === "media.process" || name === "pipeline.render" ? 60 * 30 : 60 * 60,
-      singleton: true,
+      // Seeding a catalog means many pipeline jobs at once. A `singleton` queue
+      // policy rejects a second queued job outright, so these three are
+      // `standard`: every job is stored, and the worker's per-queue concurrency
+      // decides how many run together.
+      singleton: name !== "pipeline.script" && name !== "pipeline.render" && name !== "media.process",
     },
   ]),
 ) as Record<JobName, JobDefinition>;

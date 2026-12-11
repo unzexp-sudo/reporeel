@@ -83,6 +83,11 @@ const serverSchema = z.object({
 
   MEDIA_CONCURRENCY: z.coerce.number().int().positive().default(2),
 
+  // Parallelism for the content pipeline. Renders launch headless Chrome, so
+  // keep this low unless the worker has memory to spare.
+  PIPELINE_SCRIPT_CONCURRENCY: z.coerce.number().int().positive().default(3),
+  PIPELINE_RENDER_CONCURRENCY: z.coerce.number().int().positive().default(2),
+
   E2E_AUTH_BYPASS: boolString,
 });
 
