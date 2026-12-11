@@ -1,0 +1,941 @@
+{
+  "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+  "model": "eleven_v4",
+  "duration": 40.72,
+  "text": "Your room. Rebuilt by AI. One photo. Seconds.\n\nThis is Interior Designer AI.\n\nOne click. A ControlNet model on Replicate reads the bones of your space — the window. The doorway. The light. — and rebuilds everything else.\n\nEight styles. Seven room types. From faithful... to full reimagination.\n\nModern. Bohemian. Coastal. Mid-century.\n\nFree to own. A penny to run. Open source. MIT.\n\nNo designer. No showroom. No waiting.\n\nThe room was always there.\n\nYou just needed to see it.",
+  "words": [
+    {
+      "text": "Your",
+      "start": 0,
+      "end": 0.21
+    },
+    {
+      "text": "room.",
+      "start": 0.24,
+      "end": 0.72
+    },
+    {
+      "text": "Rebuilt",
+      "start": 1.2,
+      "end": 1.68
+    },
+    {
+      "text": "by",
+      "start": 1.76,
+      "end": 2
+    },
+    {
+      "text": "AI.",
+      "start": 2.08,
+      "end": 2.84
+    },
+    {
+      "text": "One",
+      "start": 3.12,
+      "end": 3.28
+    },
+    {
+      "text": "photo.",
+      "start": 3.36,
+      "end": 4.08
+    },
+    {
+      "text": "Seconds.",
+      "start": 4.32,
+      "end": 5.24
+    },
+    {
+      "text": "This",
+      "start": 5.52,
+      "end": 5.84
+    },
+    {
+      "text": "is",
+      "start": 6,
+      "end": 6.08
+    },
+    {
+      "text": "Interior",
+      "start": 6.36,
+      "end": 6.64
+    },
+    {
+      "text": "Designer",
+      "start": 6.72,
+      "end": 7.2
+    },
+    {
+      "text": "AI.",
+      "start": 7.36,
+      "end": 8.12
+    },
+    {
+      "text": "One",
+      "start": 8.4,
+      "end": 8.56
+    },
+    {
+      "text": "click.",
+      "start": 8.64,
+      "end": 9.04
+    },
+    {
+      "text": "A",
+      "start": 9.44,
+      "end": 9.52
+    },
+    {
+      "text": "ControlNet",
+      "start": 9.76,
+      "end": 10.16
+    },
+    {
+      "text": "model",
+      "start": 10.24,
+      "end": 10.48
+    },
+    {
+      "text": "on",
+      "start": 10.56,
+      "end": 10.64
+    },
+    {
+      "text": "Replicate",
+      "start": 10.72,
+      "end": 11.36
+    },
+    {
+      "text": "reads",
+      "start": 11.52,
+      "end": 11.84
+    },
+    {
+      "text": "the",
+      "start": 11.88,
+      "end": 11.92
+    },
+    {
+      "text": "bones",
+      "start": 12,
+      "end": 12.32
+    },
+    {
+      "text": "of",
+      "start": 12.4,
+      "end": 12.44
+    },
+    {
+      "text": "your",
+      "start": 12.48,
+      "end": 12.56
+    },
+    {
+      "text": "space—",
+      "start": 12.64,
+      "end": 13.56
+    },
+    {
+      "text": "the",
+      "start": 13.6,
+      "end": 13.64
+    },
+    {
+      "text": "window.",
+      "start": 13.68,
+      "end": 14.36
+    },
+    {
+      "text": "The",
+      "start": 14.56,
+      "end": 14.64
+    },
+    {
+      "text": "doorway.",
+      "start": 14.72,
+      "end": 15.36
+    },
+    {
+      "text": "The",
+      "start": 15.52,
+      "end": 15.6
+    },
+    {
+      "text": "light.—",
+      "start": 15.68,
+      "end": 16.533
+    },
+    {
+      "text": "and",
+      "start": 16.587,
+      "end": 16.64
+    },
+    {
+      "text": "rebuilds",
+      "start": 16.72,
+      "end": 17.28
+    },
+    {
+      "text": "everything",
+      "start": 17.44,
+      "end": 17.76
+    },
+    {
+      "text": "else.",
+      "start": 17.84,
+      "end": 18.24
+    },
+    {
+      "text": "Eight",
+      "start": 18.72,
+      "end": 18.88
+    },
+    {
+      "text": "styles.",
+      "start": 18.96,
+      "end": 19.68
+    },
+    {
+      "text": "Seven",
+      "start": 19.84,
+      "end": 20.08
+    },
+    {
+      "text": "room",
+      "start": 20.16,
+      "end": 20.32
+    },
+    {
+      "text": "types.",
+      "start": 20.4,
+      "end": 20.88
+    },
+    {
+      "text": "From",
+      "start": 21.28,
+      "end": 21.44
+    },
+    {
+      "text": "faithful...",
+      "start": 21.52,
+      "end": 22.4
+    },
+    {
+      "text": "to",
+      "start": 22.44,
+      "end": 22.48
+    },
+    {
+      "text": "full",
+      "start": 22.64,
+      "end": 22.88
+    },
+    {
+      "text": "reimagination.",
+      "start": 22.96,
+      "end": 23.92
+    },
+    {
+      "text": "Modern.",
+      "start": 24.48,
+      "end": 25.04
+    },
+    {
+      "text": "Bohemian.",
+      "start": 25.2,
+      "end": 25.92
+    },
+    {
+      "text": "Coastal.",
+      "start": 26.24,
+      "end": 26.8
+    },
+    {
+      "text": "Mid-century.",
+      "start": 27.2,
+      "end": 28
+    },
+    {
+      "text": "Free",
+      "start": 28.48,
+      "end": 28.72
+    },
+    {
+      "text": "to",
+      "start": 28.8,
+      "end": 28.88
+    },
+    {
+      "text": "own.",
+      "start": 28.96,
+      "end": 29.28
+    },
+    {
+      "text": "A",
+      "start": 29.52,
+      "end": 29.6
+    },
+    {
+      "text": "penny",
+      "start": 29.68,
+      "end": 29.92
+    },
+    {
+      "text": "to",
+      "start": 30,
+      "end": 30.08
+    },
+    {
+      "text": "run.",
+      "start": 30.16,
+      "end": 30.48
+    },
+    {
+      "text": "Open",
+      "start": 30.88,
+      "end": 31.2
+    },
+    {
+      "text": "source.",
+      "start": 31.28,
+      "end": 31.76
+    },
+    {
+      "text": "MIT.",
+      "start": 32.16,
+      "end": 32.88
+    },
+    {
+      "text": "No",
+      "start": 33.36,
+      "end": 33.44
+    },
+    {
+      "text": "designer.",
+      "start": 33.52,
+      "end": 34.08
+    },
+    {
+      "text": "No",
+      "start": 34.32,
+      "end": 34.48
+    },
+    {
+      "text": "showroom.",
+      "start": 34.56,
+      "end": 35.2
+    },
+    {
+      "text": "No",
+      "start": 35.36,
+      "end": 35.52
+    },
+    {
+      "text": "waiting.",
+      "start": 35.6,
+      "end": 36.08
+    },
+    {
+      "text": "The",
+      "start": 36.56,
+      "end": 36.6
+    },
+    {
+      "text": "room",
+      "start": 36.64,
+      "end": 36.88
+    },
+    {
+      "text": "was",
+      "start": 36.96,
+      "end": 37.12
+    },
+    {
+      "text": "always",
+      "start": 37.2,
+      "end": 37.6
+    },
+    {
+      "text": "there.",
+      "start": 37.76,
+      "end": 38
+    },
+    {
+      "text": "You",
+      "start": 38.4,
+      "end": 38.56
+    },
+    {
+      "text": "just",
+      "start": 38.64,
+      "end": 38.72
+    },
+    {
+      "text": "needed",
+      "start": 38.8,
+      "end": 39.04
+    },
+    {
+      "text": "to",
+      "start": 39.08,
+      "end": 39.12
+    },
+    {
+      "text": "see",
+      "start": 39.28,
+      "end": 39.36
+    },
+    {
+      "text": "it.",
+      "start": 39.44,
+      "end": 39.92
+    }
+  ],
+  "lines": [
+    {
+      "start": 0,
+      "end": 0.72,
+      "text": "Your room.",
+      "words": [
+        {
+          "text": "Your",
+          "start": 0,
+          "end": 0.21
+        },
+        {
+          "text": "room.",
+          "start": 0.24,
+          "end": 0.72
+        }
+      ]
+    },
+    {
+      "start": 1.2,
+      "end": 2.84,
+      "text": "Rebuilt by AI.",
+      "words": [
+        {
+          "text": "Rebuilt",
+          "start": 1.2,
+          "end": 1.68
+        },
+        {
+          "text": "by",
+          "start": 1.76,
+          "end": 2
+        },
+        {
+          "text": "AI.",
+          "start": 2.08,
+          "end": 2.84
+        }
+      ]
+    },
+    {
+      "start": 3.12,
+      "end": 4.08,
+      "text": "One photo.",
+      "words": [
+        {
+          "text": "One",
+          "start": 3.12,
+          "end": 3.28
+        },
+        {
+          "text": "photo.",
+          "start": 3.36,
+          "end": 4.08
+        }
+      ]
+    },
+    {
+      "start": 4.32,
+      "end": 8.12,
+      "text": "Seconds. This is Interior Designer AI.",
+      "words": [
+        {
+          "text": "Seconds.",
+          "start": 4.32,
+          "end": 5.24
+        },
+        {
+          "text": "This",
+          "start": 5.52,
+          "end": 5.84
+        },
+        {
+          "text": "is",
+          "start": 6,
+          "end": 6.08
+        },
+        {
+          "text": "Interior",
+          "start": 6.36,
+          "end": 6.64
+        },
+        {
+          "text": "Designer",
+          "start": 6.72,
+          "end": 7.2
+        },
+        {
+          "text": "AI.",
+          "start": 7.36,
+          "end": 8.12
+        }
+      ]
+    },
+    {
+      "start": 8.4,
+      "end": 9.04,
+      "text": "One click.",
+      "words": [
+        {
+          "text": "One",
+          "start": 8.4,
+          "end": 8.56
+        },
+        {
+          "text": "click.",
+          "start": 8.64,
+          "end": 9.04
+        }
+      ]
+    },
+    {
+      "start": 9.44,
+      "end": 12.32,
+      "text": "A ControlNet model on Replicate reads the bones",
+      "words": [
+        {
+          "text": "A",
+          "start": 9.44,
+          "end": 9.52
+        },
+        {
+          "text": "ControlNet",
+          "start": 9.76,
+          "end": 10.16
+        },
+        {
+          "text": "model",
+          "start": 10.24,
+          "end": 10.48
+        },
+        {
+          "text": "on",
+          "start": 10.56,
+          "end": 10.64
+        },
+        {
+          "text": "Replicate",
+          "start": 10.72,
+          "end": 11.36
+        },
+        {
+          "text": "reads",
+          "start": 11.52,
+          "end": 11.84
+        },
+        {
+          "text": "the",
+          "start": 11.88,
+          "end": 11.92
+        },
+        {
+          "text": "bones",
+          "start": 12,
+          "end": 12.32
+        }
+      ]
+    },
+    {
+      "start": 12.4,
+      "end": 14.36,
+      "text": "of your space— the window.",
+      "words": [
+        {
+          "text": "of",
+          "start": 12.4,
+          "end": 12.44
+        },
+        {
+          "text": "your",
+          "start": 12.48,
+          "end": 12.56
+        },
+        {
+          "text": "space—",
+          "start": 12.64,
+          "end": 13.56
+        },
+        {
+          "text": "the",
+          "start": 13.6,
+          "end": 13.64
+        },
+        {
+          "text": "window.",
+          "start": 13.68,
+          "end": 14.36
+        }
+      ]
+    },
+    {
+      "start": 14.56,
+      "end": 15.36,
+      "text": "The doorway.",
+      "words": [
+        {
+          "text": "The",
+          "start": 14.56,
+          "end": 14.64
+        },
+        {
+          "text": "doorway.",
+          "start": 14.72,
+          "end": 15.36
+        }
+      ]
+    },
+    {
+      "start": 15.52,
+      "end": 18.24,
+      "text": "The light.— and rebuilds everything else.",
+      "words": [
+        {
+          "text": "The",
+          "start": 15.52,
+          "end": 15.6
+        },
+        {
+          "text": "light.—",
+          "start": 15.68,
+          "end": 16.533
+        },
+        {
+          "text": "and",
+          "start": 16.587,
+          "end": 16.64
+        },
+        {
+          "text": "rebuilds",
+          "start": 16.72,
+          "end": 17.28
+        },
+        {
+          "text": "everything",
+          "start": 17.44,
+          "end": 17.76
+        },
+        {
+          "text": "else.",
+          "start": 17.84,
+          "end": 18.24
+        }
+      ]
+    },
+    {
+      "start": 18.72,
+      "end": 19.68,
+      "text": "Eight styles.",
+      "words": [
+        {
+          "text": "Eight",
+          "start": 18.72,
+          "end": 18.88
+        },
+        {
+          "text": "styles.",
+          "start": 18.96,
+          "end": 19.68
+        }
+      ]
+    },
+    {
+      "start": 19.84,
+      "end": 20.88,
+      "text": "Seven room types.",
+      "words": [
+        {
+          "text": "Seven",
+          "start": 19.84,
+          "end": 20.08
+        },
+        {
+          "text": "room",
+          "start": 20.16,
+          "end": 20.32
+        },
+        {
+          "text": "types.",
+          "start": 20.4,
+          "end": 20.88
+        }
+      ]
+    },
+    {
+      "start": 21.28,
+      "end": 22.4,
+      "text": "From faithful...",
+      "words": [
+        {
+          "text": "From",
+          "start": 21.28,
+          "end": 21.44
+        },
+        {
+          "text": "faithful...",
+          "start": 21.52,
+          "end": 22.4
+        }
+      ]
+    },
+    {
+      "start": 22.44,
+      "end": 23.92,
+      "text": "to full reimagination.",
+      "words": [
+        {
+          "text": "to",
+          "start": 22.44,
+          "end": 22.48
+        },
+        {
+          "text": "full",
+          "start": 22.64,
+          "end": 22.88
+        },
+        {
+          "text": "reimagination.",
+          "start": 22.96,
+          "end": 23.92
+        }
+      ]
+    },
+    {
+      "start": 24.48,
+      "end": 25.92,
+      "text": "Modern. Bohemian.",
+      "words": [
+        {
+          "text": "Modern.",
+          "start": 24.48,
+          "end": 25.04
+        },
+        {
+          "text": "Bohemian.",
+          "start": 25.2,
+          "end": 25.92
+        }
+      ]
+    },
+    {
+      "start": 26.24,
+      "end": 28,
+      "text": "Coastal. Mid-century.",
+      "words": [
+        {
+          "text": "Coastal.",
+          "start": 26.24,
+          "end": 26.8
+        },
+        {
+          "text": "Mid-century.",
+          "start": 27.2,
+          "end": 28
+        }
+      ]
+    },
+    {
+      "start": 28.48,
+      "end": 29.28,
+      "text": "Free to own.",
+      "words": [
+        {
+          "text": "Free",
+          "start": 28.48,
+          "end": 28.72
+        },
+        {
+          "text": "to",
+          "start": 28.8,
+          "end": 28.88
+        },
+        {
+          "text": "own.",
+          "start": 28.96,
+          "end": 29.28
+        }
+      ]
+    },
+    {
+      "start": 29.52,
+      "end": 30.48,
+      "text": "A penny to run.",
+      "words": [
+        {
+          "text": "A",
+          "start": 29.52,
+          "end": 29.6
+        },
+        {
+          "text": "penny",
+          "start": 29.68,
+          "end": 29.92
+        },
+        {
+          "text": "to",
+          "start": 30,
+          "end": 30.08
+        },
+        {
+          "text": "run.",
+          "start": 30.16,
+          "end": 30.48
+        }
+      ]
+    },
+    {
+      "start": 30.88,
+      "end": 31.76,
+      "text": "Open source.",
+      "words": [
+        {
+          "text": "Open",
+          "start": 30.88,
+          "end": 31.2
+        },
+        {
+          "text": "source.",
+          "start": 31.28,
+          "end": 31.76
+        }
+      ]
+    },
+    {
+      "start": 32.16,
+      "end": 34.08,
+      "text": "MIT. No designer.",
+      "words": [
+        {
+          "text": "MIT.",
+          "start": 32.16,
+          "end": 32.88
+        },
+        {
+          "text": "No",
+          "start": 33.36,
+          "end": 33.44
+        },
+        {
+          "text": "designer.",
+          "start": 33.52,
+          "end": 34.08
+        }
+      ]
+    },
+    {
+      "start": 34.32,
+      "end": 35.2,
+      "text": "No showroom.",
+      "words": [
+        {
+          "text": "No",
+          "start": 34.32,
+          "end": 34.48
+        },
+        {
+          "text": "showroom.",
+          "start": 34.56,
+          "end": 35.2
+        }
+      ]
+    },
+    {
+      "start": 35.36,
+      "end": 36.08,
+      "text": "No waiting.",
+      "words": [
+        {
+          "text": "No",
+          "start": 35.36,
+          "end": 35.52
+        },
+        {
+          "text": "waiting.",
+          "start": 35.6,
+          "end": 36.08
+        }
+      ]
+    },
+    {
+      "start": 36.56,
+      "end": 38,
+      "text": "The room was always there.",
+      "words": [
+        {
+          "text": "The",
+          "start": 36.56,
+          "end": 36.6
+        },
+        {
+          "text": "room",
+          "start": 36.64,
+          "end": 36.88
+        },
+        {
+          "text": "was",
+          "start": 36.96,
+          "end": 37.12
+        },
+        {
+          "text": "always",
+          "start": 37.2,
+          "end": 37.6
+        },
+        {
+          "text": "there.",
+          "start": 37.76,
+          "end": 38
+        }
+      ]
+    },
+    {
+      "start": 38.4,
+      "end": 39.92,
+      "text": "You just needed to see it.",
+      "words": [
+        {
+          "text": "You",
+          "start": 38.4,
+          "end": 38.56
+        },
+        {
+          "text": "just",
+          "start": 38.64,
+          "end": 38.72
+        },
+        {
+          "text": "needed",
+          "start": 38.8,
+          "end": 39.04
+        },
+        {
+          "text": "to",
+          "start": 39.08,
+          "end": 39.12
+        },
+        {
+          "text": "see",
+          "start": 39.28,
+          "end": 39.36
+        },
+        {
+          "text": "it.",
+          "start": 39.44,
+          "end": 39.92
+        }
+      ]
+    }
+  ]
+}

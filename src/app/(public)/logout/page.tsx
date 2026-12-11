@@ -1,20 +1,17 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { signOut } from "@/lib/auth-client";
+import { signOutAndExit } from "@/lib/auth-client";
 import { Spinner } from "@/components/ui/spinner";
 
+/**
+ * Fallback sign-out page for direct links. The account menu signs out in place,
+ * so this route only runs when someone navigates to /logout directly.
+ */
 export default function LogoutPage() {
-  const router = useRouter();
-
   useEffect(() => {
-    void (async () => {
-      await signOut();
-      router.replace("/");
-      router.refresh();
-    })();
-  }, [router]);
+    void signOutAndExit("/");
+  }, []);
 
   return (
     <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3">

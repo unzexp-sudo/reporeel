@@ -16,22 +16,22 @@ import type { AdminRole } from "@/lib/constants";
 const MATRIX: Record<AdminRole, readonly Capability[]> = {
   owner: [
     "dashboard.read", "queue.triage", "catalog.edit", "catalog.publish",
-    "video.manage", "video.publish", "collections.edit", "homepage.edit",
+    "video.manage", "video.publish", "pipeline.manage", "collections.edit", "homepage.edit",
     "requests.manage", "reports.handle", "users.read", "users.moderate",
     "users.delete", "jobs.read", "jobs.run", "settings.edit", "team.manage",
     "audit.read",
   ],
   admin: [
     "dashboard.read", "queue.triage", "catalog.edit", "catalog.publish",
-    "video.manage", "video.publish", "collections.edit", "homepage.edit",
+    "video.manage", "video.publish", "pipeline.manage", "collections.edit", "homepage.edit",
     "requests.manage", "reports.handle", "users.read", "users.moderate",
     "users.delete", "jobs.read", "jobs.run", "settings.edit", "audit.read",
   ],
   editor: [
     "dashboard.read", "queue.triage", "catalog.edit", "catalog.publish",
-    "video.publish", "collections.edit", "homepage.edit", "requests.manage",
+    "video.publish", "pipeline.manage", "collections.edit", "homepage.edit", "requests.manage",
   ],
-  video_ops: ["dashboard.read", "video.manage", "video.publish", "jobs.read", "jobs.run"],
+  video_ops: ["dashboard.read", "video.manage", "video.publish", "pipeline.manage", "jobs.read", "jobs.run"],
   moderator: ["dashboard.read", "requests.manage", "reports.handle", "users.read", "users.moderate"],
   analyst: ["dashboard.read", "jobs.read", "audit.read"],
 };

@@ -43,3 +43,7 @@ yarn-error.log*
 
 # local Railway CLI home used for automated deploys
 /.railway-home
+
+# Local OpenArt CLI + credentials (workspace-local)
+/.openart-cli
+/.home-openart

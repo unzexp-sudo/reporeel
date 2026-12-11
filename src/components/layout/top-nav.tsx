@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Search, Menu } from "lucide-react";
-import { useSession } from "@/lib/auth-client";
+import { signOutAndExit, useSession } from "@/lib/auth-client";
 import { useLoginDialog } from "@/components/auth/login-dialog-provider";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -111,9 +111,7 @@ export function TopNav({ onOpenSearch }: { onOpenSearch: () => void }) {
                   <Link href="/settings">Settings</Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link href="/logout">Sign out</Link>
-                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void signOutAndExit("/")}>Sign out</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (

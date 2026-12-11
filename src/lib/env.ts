@@ -28,7 +28,9 @@ const optionalString = z
   .transform((v) => (v && v.length > 0 ? v : undefined));
 
 const serverSchema = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  NODE_ENV: z
+    .enum(["development", "test", "production"])
+    .default("development"),
   NEXT_PUBLIC_SITE_URL: z.string().url().default("http://localhost:3000"),
 
   DATABASE_URL: z.string().min(1),
@@ -62,6 +64,8 @@ const serverSchema = z.object({
   DEEPSEEK_MODEL_FAST: z.string().default("deepseek-chat"),
   DEEPSEEK_MODEL_WRITER: z.string().default("deepseek-reasoner"),
   AI_DAILY_BUDGET_USD: z.coerce.number().nonnegative().default(5),
+
+  ELEVENLABS_API_KEY: optionalString,
 
   ADMIN_BOOTSTRAP_OWNERS: csv,
   ADMIN_TOTP_ENCRYPTION_KEY: optionalString,

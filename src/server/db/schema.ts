@@ -23,10 +23,12 @@ import type {
   AdminRole,
   Cost,
   Difficulty,
+  PipelineStage,
   RepoStatus,
   VideoStatus,
 } from "@/lib/constants";
 import type { HowToStep } from "@/lib/validators/repo";
+import type { PipelineScript } from "@/lib/validators/pipeline";
 
 /** Postgres tsvector, maintained by a trigger (see scripts/db-extras.ts). */
 const tsvector = customType<{ data: string; notNull: false }>({
@@ -317,6 +319,35 @@ export const videos = pgTable("videos", {
   uniqueIndex("videos_current_uq").on(t.repoId).where(sql`is_current`),
   index("videos_due").on(t.publishAt).where(sql`status = 'ready' and publish_at is not null`),
   check("videos_status_chk", sql`${t.status} in ('uploaded','processing','ready','published','failed','archived')`),
+]);
+
+/* ---------------------------------------------------------------------------
+   Content pipeline (repo → script → video → published)
+   --------------------------------------------------------------------------- */
+
+export const contentPipeline = pgTable("content_pipeline", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  repoId: uuid("repo_id")
+    .notNull()
+    .references(() => repos.id, { onDelete: "cascade" }),
+  stage: text("stage").$type<PipelineStage>().notNull().default("script_review"),
+  script: jsonb("script").$type<PipelineScript | null>(),
+  scriptComment: text("script_comment"),
+  scriptApprovedAt: timestamp("script_approved_at", { withTimezone: true }),
+  videoId: uuid("video_id").references(() => videos.id, { onDelete: "set null" }),
+  videoComment: text("video_comment"),
+  videoApprovedAt: timestamp("video_approved_at", { withTimezone: true }),
+  attempts: integer("attempts").notNull().default(0),
+  error: text("error"),
+  createdAt,
+  updatedAt,
+}, (t) => [
+  uniqueIndex("content_pipeline_repo_uq").on(t.repoId),
+  index("content_pipeline_stage_idx").on(t.stage),
+  check(
+    "content_pipeline_stage_chk",
+    sql`${t.stage} in ('script_review','script_changes','script_approved','video_pending','video_review','video_changes','published','failed')`,
+  ),
 ]);
 
 /* ---------------------------------------------------------------------------

@@ -16,6 +16,7 @@ import {
   ScrollText,
   Search,
   Settings,
+  Sparkles,
   Users,
   UsersRound,
   Video,
@@ -25,7 +26,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { signOut } from "@/lib/auth-client";
+import { signOutAndExit } from "@/lib/auth-client";
 import { ADMIN_ROLE_LABELS, type AdminRole } from "@/lib/constants";
 import { StepUpProvider } from "@/components/admin/step-up";
 
@@ -40,6 +41,7 @@ const NAV: NavGroup[] = [
       { href: "/admin/queue", label: "Queue", icon: ListChecks, capability: "queue.triage" },
       { href: "/admin/repos", label: "Repos", icon: FolderGit2, capability: "catalog.edit" },
       { href: "/admin/videos", label: "Videos", icon: Video, capability: "video.manage" },
+      { href: "/admin/pipeline", label: "Pipeline", icon: Sparkles, capability: "pipeline.manage" },
       { href: "/admin/collections", label: "Collections", icon: Library, capability: "collections.edit" },
       { href: "/admin/homepage", label: "Homepage", icon: Home, capability: "homepage.edit" },
     ],
@@ -170,7 +172,7 @@ export function AdminShell({ user, role, capabilities, children }: AdminShellPro
                 variant="ghost"
                 size="icon-sm"
                 aria-label="Sign out"
-                onClick={() => void signOut()}
+                onClick={() => void signOutAndExit("/admin")}
               >
                 <LogOut className="size-4" />
               </Button>

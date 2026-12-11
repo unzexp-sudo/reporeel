@@ -413,6 +413,15 @@ export async function applyRepoDecision(
           await copyAiTaxonomy(id, metaValue);
         },
       );
+      // An approved repo enters the content pipeline and asks for a first script.
+      // Imported lazily to keep the admin modules free of import cycles, and
+      // wrapped so a queue outage can never fail the approval itself.
+      try {
+        const { startPipeline } = await import("@/server/services/admin/pipeline");
+        await startPipeline(id);
+      } catch (error) {
+        console.error("[pipeline] could not start for repo", id, error);
+      }
       return { repoId: id, status: "approved" };
     }
     case "reject": {

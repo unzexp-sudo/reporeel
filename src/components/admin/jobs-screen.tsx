@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { adminFetch, useAdminData } from "@/components/admin/client";
 import { ActionButton } from "@/components/admin/action-button";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 
@@ -18,6 +19,21 @@ export function JobsScreen() {
   const ingest = useAdminData<IngestRun[]>("/api/admin/jobs/ingest");
   const ai = useAdminData<AiUsage>("/api/admin/jobs/ai-usage");
   const [paused, setPaused] = useState(false);
+  const [scanning, setScanning] = useState(false);
+
+  const runIngest = async () => {
+    setScanning(true);
+    try {
+      await adminFetch("/api/admin/jobs/run", { method: "POST", body: JSON.stringify({ name: "ingest.run" }) });
+      toast.success("GitHub scan queued. Results appear under Ingest runs when the worker picks it up.");
+      overview.reload();
+      ingest.reload();
+    } catch (error) {
+      toast.error((error as Error).message);
+    } finally {
+      setScanning(false);
+    }
+  };
 
   const loadPause = useCallback(() => {
     adminFetch<{ paused: boolean }>("/api/admin/jobs/ai-pause")
@@ -49,10 +65,15 @@ export function JobsScreen() {
     <div className="grid gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><h1 className="text-xl font-semibold text-ink">Jobs</h1><p className="text-sm text-muted">Registered jobs, recent runs and AI usage.</p></div>
-        <label className="flex items-center gap-2 text-sm text-ink">
-          <Switch checked={paused} onCheckedChange={(value) => void togglePause(value)} aria-label="Pause AI jobs" />
-          <span>Pause AI</span>
-        </label>
+        <div className="flex items-center gap-4">
+          <Button size="sm" onClick={() => void runIngest()} disabled={scanning}>
+            {scanning ? "Queuing…" : "Run GitHub scan now"}
+          </Button>
+          <label className="flex items-center gap-2 text-sm text-ink">
+            <Switch checked={paused} onCheckedChange={(value) => void togglePause(value)} aria-label="Pause AI jobs" />
+            <span>Pause AI</span>
+          </label>
+        </div>
       </div>
 
       <div className="overflow-x-auto rounded-[12px] border border-line bg-surface">

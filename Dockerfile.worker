@@ -18,5 +18,9 @@ RUN npm ci --no-audit --no-fund
 
 COPY . .
 
+# Headless Chrome for the pipeline.render job (Remotion). Installed at build
+# time so a render never tries to download a browser mid-job.
+RUN npx remotion browser ensure
+
 # The worker executes TypeScript directly through tsx (devDependency).
 CMD ["npm", "run", "worker:prod"]

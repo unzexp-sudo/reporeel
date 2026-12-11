@@ -60,6 +60,33 @@ export type RepoStatus = (typeof REPO_STATUS)[number];
 export const VIDEO_STATUS = ["uploaded", "processing", "ready", "published", "failed", "archived"] as const;
 export type VideoStatus = (typeof VIDEO_STATUS)[number];
 
+/**
+ * Marketing pipeline stages. A repo travels one direction, except for the two
+ * `*_changes` states, which send work back for a rewrite with a comment.
+ */
+export const PIPELINE_STAGES = [
+  "script_review",
+  "script_changes",
+  "script_approved",
+  "video_pending",
+  "video_review",
+  "video_changes",
+  "published",
+  "failed",
+] as const;
+export type PipelineStage = (typeof PIPELINE_STAGES)[number];
+
+export const PIPELINE_STAGE_LABELS: Record<PipelineStage, string> = {
+  script_review: "Script review",
+  script_changes: "Script changes requested",
+  script_approved: "Script approved",
+  video_pending: "Video rendering",
+  video_review: "Video review",
+  video_changes: "Video changes requested",
+  published: "Published",
+  failed: "Failed",
+};
+
 export const ADMIN_ROLES = ["owner", "admin", "editor", "video_ops", "moderator", "analyst"] as const;
 export type AdminRole = (typeof ADMIN_ROLES)[number];
 

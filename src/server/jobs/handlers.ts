@@ -19,6 +19,7 @@ import {
   unsnoozeCandidates,
 } from "@/server/jobs/maintenance";
 import { alertJobFailure } from "@/server/jobs/alerts";
+import { runScriptGeneration, runVideoRender } from "@/server/services/admin/pipeline";
 
 /**
  * Job handler registry (spec section 13). Every handler is idempotent, runs
@@ -57,6 +58,7 @@ function defineHandler(fn: (data: unknown) => Promise<void>): JobHandler {
 type VideoJob = { videoId?: string };
 type PosterJob = { videoId?: string; posterTimeMs?: number };
 type ManualJob = { urls?: string[] };
+type PipelineJob = { pipelineId?: string };
 
 export const jobHandlers: Record<JobName, JobHandler> = {
   "ingest.run": defineHandler(async () => {
@@ -94,6 +96,14 @@ export const jobHandlers: Record<JobName, JobHandler> = {
   "media.poster": defineHandler(async (data) => {
     const payload = data as PosterJob;
     if (payload.videoId) await processPoster(payload.videoId, payload.posterTimeMs ?? 1000);
+  }),
+  "pipeline.script": defineHandler(async (data) => {
+    const payload = data as PipelineJob;
+    if (payload.pipelineId) await runScriptGeneration(payload.pipelineId);
+  }),
+  "pipeline.render": defineHandler(async (data) => {
+    const payload = data as PipelineJob;
+    if (payload.pipelineId) await runVideoRender(payload.pipelineId);
   }),
   "videos.publish_due": defineHandler(async () => {
     await publishDueVideos();
