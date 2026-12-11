@@ -8,11 +8,13 @@ import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { z } from "zod";
 import {
+  assertHappyWanSpendPolicy,
   estimateHappyWanCostUsd,
   formatUsd,
   isHappyWanConfigured,
   outputRateUsdPerSecond,
   readHappyWanConfig,
+  readHappyWanSpendPolicy,
   HAPPYWAN_VERTICAL_PIXELS,
   type HappyWanConfig,
   type HappyWanModel,
@@ -42,6 +44,8 @@ const FFMPEG = process.env.FFMPEG_BIN || "ffmpeg";
 
 const plateSchema = z.object({
   id: z.string().min(1).regex(/^[a-z0-9-]+$/),
+  /** Which template slot the plate can fill (hook / beat / transition / cta). */
+  role: z.enum(["hook", "beat", "transition", "cta"]).default("beat"),
   prompt: z.string().min(20).max(4000),
   durationSeconds: z.number().min(2).max(45).optional(),
   resolution: z.enum(["480P", "720P", "1080P"]).optional(),
@@ -54,7 +58,7 @@ const planSchema = z.object({
   notes: z.string().optional(),
   defaults: z
     .object({
-      model: z.enum(["happywan", "happywan-prime", "happywan-prime-us"]).default("happywan-prime"),
+      model: z.enum(["happywan", "happywan-prime", "happywan-prime-us"]).default("happywan"),
       resolution: z.enum(["480P", "720P", "1080P"]).default("720P"),
       ratio: z.enum(["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]).default("9:16"),
       durationSeconds: z.number().min(2).max(45).default(5),
@@ -77,7 +81,7 @@ type ResolvedDefaults = {
 
 function resolveDefaults(plan: Plan): ResolvedDefaults {
   return {
-    model: (plan.defaults?.model ?? "happywan-prime") as HappyWanModel,
+    model: (plan.defaults?.model ?? "happywan") as HappyWanModel,
     resolution: (plan.defaults?.resolution ?? "720P") as HappyWanResolution,
     ratio: plan.defaults?.ratio ?? "9:16",
     durationSeconds: plan.defaults?.durationSeconds ?? 5,
@@ -95,6 +99,7 @@ type Args = {
   maxCostUsd: number;
   recordUsage: boolean;
   videosPerDay: number;
+  allowOther: boolean;
 };
 
 function parseArgs(argv: string[]): Args {
@@ -108,6 +113,7 @@ function parseArgs(argv: string[]): Args {
     maxCostUsd: 30,
     recordUsage: false,
     videosPerDay: 16,
+    allowOther: false,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -145,6 +151,10 @@ function parseArgs(argv: string[]): Args {
       case "--videos-per-day":
         args.videosPerDay = Number(next());
         break;
+      case "--allow-other":
+        // Explicit exception to the cheap-defaults policy (prime / 1080P / long clips).
+        args.allowOther = true;
+        break;
       case "--help":
       case "-h":
         console.log(
@@ -160,6 +170,7 @@ function parseArgs(argv: string[]): Args {
             "  --max-cost <usd>       refuse to start above this list-cost estimate (default 30)",
             "  --record-usage         write cost rows into ai_usage (needs DATABASE_URL)",
             "  --videos-per-day <n>   projection for the cost summary (default 16)",
+            "  --allow-other          bypass the standard-tier 720P policy (explicit exception)",
             "",
           ].join("\n"),
         );
@@ -251,6 +262,20 @@ async function main() {
   const planPath = resolve(args.plan);
   const plan = planSchema.parse(JSON.parse(await readFile(planPath, "utf8")));
   const defaults = resolveDefaults(plan);
+  // Cheap-defaults guard: every batch run is standard-tier 720P unless the
+  // operator explicitly opts out here or via HAPPYWAN_ALLOW_OTHER=true.
+  const policy = readHappyWanSpendPolicy();
+  const effectivePolicy = args.allowOther ? { ...policy, allowOther: true } : policy;
+  for (const plate of plan.plates) {
+    assertHappyWanSpendPolicy(
+      {
+        model: defaults.model,
+        resolution: (plate.resolution ?? defaults.resolution) as HappyWanResolution,
+        durationSeconds: plate.durationSeconds ?? defaults.durationSeconds,
+      },
+      effectivePolicy,
+    );
+  }
   const outDir = resolve(args.out);
 
   const configured = isHappyWanConfigured();
@@ -324,6 +349,7 @@ async function main() {
 
   type Generated = {
     id: string;
+    role: "hook" | "beat" | "transition" | "cta";
     file: string;
     loopFile?: string;
     taskId: string;
@@ -365,6 +391,7 @@ async function main() {
         file: outputPath,
         loopFile,
         taskId: result.task.taskId,
+        role: plate.role,
         costUsd: result.costUsd,
         prompt: plate.prompt,
         resolution,

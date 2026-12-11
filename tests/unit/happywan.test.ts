@@ -77,7 +77,7 @@ describe("HappyWan config", () => {
       HAPPYWAN_REGION: "ap-southeast-1",
     });
     expect(config.baseUrl).toBe("https://ws-123.ap-southeast-1.maas.aliyuncs.com");
-    expect(config.defaultModel).toBe("happywan-prime");
+    expect(config.defaultModel).toBe("happywan");
   });
 
   it("accepts DASHSCOPE_API_KEY as an alias", () => {

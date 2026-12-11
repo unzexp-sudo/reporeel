@@ -1,0 +1,23 @@
+{
+  "id": "main-30s",
+  "version": 1,
+  "durationSeconds": 30,
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "notes": "Standard template for every repo review. Blender and Remotion carry the facts and the type; the plate slots are filled from the reusable HappyWan library (deterministic rotation) and cost $0 per video once generated. A hero shot is optional and only for flagged repos.",
+  "segments": [
+    { "id": "hook", "role": "hook", "layer": "plate", "startSeconds": 0, "endSeconds": 3, "scriptSlot": "hook", "description": "Hook line over an ambient plate; one idea, one sentence." },
+    { "id": "context", "role": "beat", "layer": "plate", "startSeconds": 3, "endSeconds": 7, "scriptSlot": "beat-0", "description": "What it is; mascot enters and settles in the lower third." },
+    { "id": "beat-1", "role": "beat", "layer": "plate", "startSeconds": 7, "endSeconds": 12, "scriptSlot": "beat-1", "description": "What you do with it; type + mascot reaction over the plate." },
+    { "id": "proof", "role": "proof", "layer": "screenshot", "startSeconds": 12, "endSeconds": 18, "scriptSlot": "beat-2", "description": "Real proof: repo screenshot / README / terminal frame. Never AI-generated." },
+    { "id": "beat-2", "role": "beat", "layer": "plate", "startSeconds": 18, "endSeconds": 23, "scriptSlot": "beat-3", "description": "Who it is for + the number that matters." },
+    { "id": "transition", "role": "transition", "layer": "plate", "startSeconds": 23, "endSeconds": 26, "scriptSlot": null, "description": "Breath before the close; a wipe, bloom or light sweep." },
+    { "id": "cta", "role": "cta", "layer": "plate", "startSeconds": 26, "endSeconds": 30, "scriptSlot": "beat-last", "description": "Repo pill + name in mono + save/share CTA." }
+  ],
+  "heroSlot": {
+    "segmentId": "hook",
+    "durationSeconds": 5,
+    "description": "Optional image-to-video hero shot replacing the hook plate. Only for flagged repos."
+  }
+}

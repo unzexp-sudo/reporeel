@@ -105,6 +105,32 @@ channel.
 Pick **C** for launch: a visible quality jump for ~$240–336/month. Hero shots
 can be limited to the repos with the highest predicted reach.
 
+### Fitting a 30s 720P video inside $1.50 (hard cap $2.50)
+
+Billing is per **requested output second**, so the cap is a seconds budget:
+
+| Rate | $1.50 buys | $2.50 buys |
+| --- | --- | --- |
+| 720P standard ($0.10/s) | 15.0s | 25.0s |
+| 720P prime ($0.14/s) | 10.7s | 17.9s |
+| 480P standard ($0.05/s) | 30.0s | 50.0s |
+| 1080P standard ($0.20/s) | 7.5s | 12.5s |
+
+You almost never spend all of it, because a **5s plate looped to 30s is billed
+once** (one 5s request covers a whole 30s background). Recipes for a 30s reel:
+
+| Recipe | HappyWan requested | Screen seconds covered | Cost std / prime | Under $1.50? |
+| --- | --- | --- | --- | --- |
+| A. Library only (12 plates, one-off) | 0s per video | 30s background | ~$0 + $0.03 amortised | ✅ |
+| B. Library + one 5s hero shot | 5s | 5s hero + 30s background | $0.50 / $0.70 | ✅ |
+| C. Library + two 5s hero shots | 10s | 10s hero + 30s background | $1.00 / $1.40 | ✅ |
+| D. No library, three 5s shots | 15s | 15s used as generated | $1.50 / $2.10 | ✅ std only |
+| E. Fully generated 30s | 30s | 30s | $3.00 / $4.20 | ❌ |
+
+Default for the daily loop is **A or B**; **C** for the day's best repos; **D**
+only for a launch pick; never **E**. Using library plates for backgrounds is what
+keeps the median video near **$0.03–0.70**, far below the cap.
+
 ### Cost traps (each of these has bitten teams)
 
 1. **Default resolution is 1080P** and **default duration is auto (-1)**. Always
@@ -152,6 +178,54 @@ Three rules that keep it fast and cheap:
 | Pipeline stage | `content_pipeline` already has `video_pending` → render; add plate selection inside `runVideoRender()` (`src/server/services/admin/pipeline.ts`), no new stage required for library-only mode |
 | Cost guard | `recordVideoUsage()` (writes to `ai_usage`, so the existing `AI_DAILY_BUDGET_USD` guard covers video) + `--max-cost` on the CLI + manifest |
 | Production assets | worker render needs the library: upload plates to the media bucket under `ai-broll/` and cache-download into `.local-media/remotion/ai-broll` before render (worker image does not contain them) |
+
+## 6.1 Standard template + reusable shot library (the efficient default)
+
+Every repo review renders through one template, so the work per video is only
+the copy and the repo facts — the visuals are a fixed grid of slots:
+
+`marketing/video/templates/main-30s.v1.json`
+
+| Seconds | Slot | Layer | Source |
+| --- | --- | --- | --- |
+| 0–3 | `hook` | plate | library plate (or the optional hero shot) |
+| 3–7 | `context` | plate | library plate + Blender mascot |
+| 7–12 | `beat-1` | plate | library plate |
+| 12–18 | `proof` | screenshot | **real** repo screenshot / README / terminal — never AI |
+| 18–23 | `beat-2` | plate | library plate |
+| 23–26 | `transition` | plate | light-sweep / rain plate |
+| 26–30 | `cta` | plate | terminal-glow plate + repo pill |
+
+The library (`marketing/video/ai-broll.plan.json`) is grouped by slot role:
+3 hook, 6 beat, 2 transition, 1 cta = 12 plates generated **once**. Plate choice
+is deterministic per repo and rotates by least usage, never repeats inside a
+video, and needs no API call at render time. So the median video spends **$0 on
+HappyWan**; only flagged launch repos burn a hero shot.
+
+Plan a video without spending anything:
+
+```bash
+npx tsx scripts/video-plan.ts --repo ollama/ollama --stars 120000 --delta7d 900
+# segment table + plate ids + hero decision + cost vs budget
+# add --allow-hero for launch picks, --json for machine-readable output
+```
+
+### Where the defaults live (single source of truth)
+
+| Setting | File | Value |
+| --- | --- | --- |
+| Library batch defaults | `marketing/video/ai-broll.plan.json` → `defaults` | `model: happywan`, `resolution: 720P`, `durationSeconds: 5` |
+| Template structure + hero slot length | `marketing/video/templates/main-30s.v1.json` | 30s, 30fps, 1080×1920, hero 5s |
+| Runtime defaults (client/CLI fallbacks) | `src/config/video-ai.ts` | `DEFAULT_HAPPYWAN_MODEL = happywan`, `DEFAULT_HAPPYWAN_RESOLUTION = 720P`, 10s clip cap |
+| Per-video budget + hero eligibility | `scripts/video-plan.ts` (`--budget`, `--allow-hero`) and `DEFAULT_HERO_THRESHOLDS` in `src/server/video/planner.ts` | $1.50, +500 stars/7d or 50k stars or featured |
+| Env overrides | `.env.local` | `HAPPYWAN_MODEL=happywan`, `HAPPYWAN_RESOLUTION=720P`, `HAPPYWAN_MAX_CLIP_SECONDS=10` |
+
+Enforcement: `assertHappyWanSpendPolicy()` rejects anything except standard
+`happywan` at 720P with clips ≤10s on every batch path (library generator and
+planner). A deliberate exception requires `HAPPYWAN_ALLOW_OTHER=true` (or
+`--allow-other` on the generator) — so prime and 1080P cannot happen by
+accident. The 480P/1080P/prime rows in the tables above remain available for
+one-off experiments through that explicit gate.
 
 ## 7. Using the generator (shipped with this doc)
 

@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "notes": "Reusable HappyWan ambient plates for the main channel. Abstract only: no faces, no text, no logos, no UI, near-black base with violet/amber accents from the style contract. Plates are generated once, then looped/zoomed/colour-graded in Remotion. See docs/VIDEO-AI-PIPELINE.md.",
+  "notes": "Reusable HappyWan ambient plates for the main channel. Abstract only: no faces, text, logos or UI. Plates are generated once, then looped/zoomed/colour-graded in Remotion. Defaults are the cheapest useful settings: standard happywan, 720P, 5s plates. See docs/VIDEO-AI-PIPELINE.md.",
   "defaults": {
-    "model": "happywan-prime",
+    "model": "happywan",
     "resolution": "720P",
     "ratio": "9:16",
     "durationSeconds": 5,
@@ -11,51 +11,63 @@
   "plates": [
     {
       "id": "studio-haze",
+      "role": "hook",
       "prompt": "Slow drifting violet and deep-indigo haze over a near-black studio void, fine film grain, soft volumetric light, subtle depth, no people, no text, no logos, no objects, cinematic dark background plate for vertical 9:16 video, loop-friendly slow motion"
     },
     {
       "id": "floor-reflection",
+      "role": "hook",
       "prompt": "Slow dolly across a dark polished floor with faint violet reflections and dust motes floating in the air, near-black cinematic background, shallow depth of field, no people, no text, no logos, vertical 9:16 background plate"
     },
     {
-      "id": "terminal-glow",
-      "prompt": "Out-of-focus terminal glow and faint violet-cyan bokeh on a dark desk at night, shallow depth of field, no readable text, no logos, no people, cinematic dark background plate for vertical 9:16 video"
-    },
-    {
       "id": "amber-embers",
+      "role": "hook",
       "prompt": "Sparse amber and warm golden embers rising slowly through near-black air, soft glow, deep contrast, no people, no text, loop-friendly slow motion, cinematic vertical 9:16 background plate"
     },
     {
       "id": "gradient-mesh",
+      "role": "beat",
       "prompt": "Slowly flowing abstract violet gradient mesh in near-black space, silky smooth motion, subtle grain, minimal, no objects, no text, no logos, vertical 9:16 background plate"
     },
     {
       "id": "ink-water",
+      "role": "beat",
       "prompt": "Violet ink diffusing slowly in dark water, macro cinematography, soft rim light, near-black background, no hands, no text, loop-friendly slow motion, vertical 9:16 background plate"
     },
     {
+      "id": "voxel-blocks",
+      "role": "beat",
+      "prompt": "Abstract matte-black voxel blocks floating slowly in dark space with violet rim lighting, minimal geometric, no text, no logos, no faces, cinematic 3D vertical 9:16 background plate"
+    },
+    {
+      "id": "star-dust",
+      "role": "beat",
+      "prompt": "Fine metallic dust particles floating in dark space with a faint violet rim light, very slow parallax drift, deep blacks, no bright stars, no text, vertical 9:16 background plate"
+    },
+    {
       "id": "paper-grain",
+      "role": "beat",
       "prompt": "Extremely subtle dark paper fibre texture drifting under soft raking light, near-black, fine film grain, no text, no objects, no people, minimal cinematic vertical 9:16 background plate"
     },
     {
       "id": "dust-shaft",
+      "role": "beat",
       "prompt": "A single soft volumetric light shaft through dust in a dark empty room, slow drift, near-black, cinematic, no people, no furniture, no text, vertical 9:16 background plate"
     },
     {
-      "id": "star-dust",
-      "prompt": "Fine metallic dust particles floating in dark space with a faint violet rim light, very slow parallax drift, deep blacks, no bright stars, no text, vertical 9:16 background plate"
-    },
-    {
-      "id": "voxel-blocks",
-      "prompt": "Abstract matte-black voxel blocks floating slowly in dark space with violet rim lighting, minimal geometric, no text, no logos, no faces, cinematic 3D vertical 9:16 background plate"
-    },
-    {
       "id": "rain-glass",
+      "role": "transition",
       "prompt": "Rain droplets sliding down dark glass at night with faint violet city bokeh behind, no readable signs, no people, no logos, shallow depth of field, cinematic vertical 9:16 background plate"
     },
     {
       "id": "bloom-sweep",
+      "role": "transition",
       "prompt": "A slow horizontal light bloom sweeping across a near-black surface, faint violet and warm amber gradient at the edges, minimal, no text, loop-friendly, cinematic vertical 9:16 background plate"
+    },
+    {
+      "id": "terminal-glow",
+      "role": "cta",
+      "prompt": "Out-of-focus terminal glow and faint violet-cyan bokeh on a dark desk at night, shallow depth of field, no readable text, no logos, no people, cinematic dark background plate for vertical 9:16 video"
     }
   ]
 }

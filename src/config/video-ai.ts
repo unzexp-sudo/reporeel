@@ -106,6 +106,67 @@ export function formatSeconds(seconds: number): string {
   return `${seconds.toFixed(1)}s`;
 }
 
+/**
+ * The spend policy for batch work. The repo default is deliberately the
+ * cheapest useful setting: standard tier, 720P, clips no longer than 10s.
+ * Anything else must be an explicit, env-gated exception.
+ */
+export type HappyWanSpendPolicy = {
+  model: HappyWanModel;
+  resolution: HappyWanResolution;
+  maxClipSeconds: number;
+  allowOther: boolean;
+};
+
+export const DEFAULT_HAPPYWAN_MODEL: HappyWanModel = "happywan";
+export const DEFAULT_HAPPYWAN_RESOLUTION: HappyWanResolution = "720P";
+export const DEFAULT_HAPPYWAN_MAX_CLIP_SECONDS = 10;
+
+export type HappyWanEnv = Record<string, string | undefined>;
+
+/** Read the defaults once so CLI, planner and client agree. */
+export function readHappyWanSpendPolicy(env: HappyWanEnv = process.env): HappyWanSpendPolicy {
+  return {
+    model: (env.HAPPYWAN_MODEL || DEFAULT_HAPPYWAN_MODEL) as HappyWanModel,
+    resolution: (env.HAPPYWAN_RESOLUTION || DEFAULT_HAPPYWAN_RESOLUTION) as HappyWanResolution,
+    maxClipSeconds: Number(env.HAPPYWAN_MAX_CLIP_SECONDS ?? DEFAULT_HAPPYWAN_MAX_CLIP_SECONDS),
+    allowOther: env.HAPPYWAN_ALLOW_OTHER === "true",
+  };
+}
+
+/**
+ * Reject anything that is not standard-tier 720P within the clip limit.
+ * Called by every batch path (library generator, per-video planner) so a typo
+ * or a copied snippet can never quietly spend 2-3x the planned rate.
+ */
+export function assertHappyWanSpendPolicy(
+  input: { model?: HappyWanModel; resolution?: HappyWanResolution; durationSeconds: number },
+  policy: HappyWanSpendPolicy = readHappyWanSpendPolicy(),
+): void {
+  if (policy.allowOther) return;
+  const model = input.model ?? policy.model;
+  const resolution = input.resolution ?? policy.resolution;
+  const maxSeconds = Number.isFinite(policy.maxClipSeconds) ? policy.maxClipSeconds : DEFAULT_HAPPYWAN_MAX_CLIP_SECONDS;
+  if (model !== DEFAULT_HAPPYWAN_MODEL) {
+    throw new Error(
+      `HappyWan cost policy: only the standard "${DEFAULT_HAPPYWAN_MODEL}" tier is allowed (got "${model}"). ` +
+        "Set HAPPYWAN_ALLOW_OTHER=true for an explicit exception.",
+    );
+  }
+  if (resolution !== DEFAULT_HAPPYWAN_RESOLUTION) {
+    throw new Error(
+      `HappyWan cost policy: only ${DEFAULT_HAPPYWAN_RESOLUTION} output is allowed (got ${resolution}). ` +
+        "Set HAPPYWAN_ALLOW_OTHER=true for an explicit exception.",
+    );
+  }
+  if (input.durationSeconds > maxSeconds) {
+    throw new Error(
+      `HappyWan cost policy: clips are capped at ${maxSeconds}s (got ${input.durationSeconds}s). ` +
+        "Loop a short plate instead, or set HAPPYWAN_ALLOW_OTHER=true.",
+    );
+  }
+}
+
 export type HappyWanConfig = {
   apiKey: string;
   workspaceId: string;
@@ -126,14 +187,12 @@ const REGIONS: ReadonlySet<string> = new Set<HappyWanRegion>([
 ]);
 
 /** The API key must belong to the same region as the workspace host. */
-export type HappyWanEnv = Record<string, string | undefined>;
-
 export function readHappyWanConfig(env: HappyWanEnv = process.env): HappyWanConfig {
   const apiKey = env.HAPPYWAN_API_KEY || env.DASHSCOPE_API_KEY || "";
   const workspaceId = env.HAPPYWAN_WORKSPACE_ID || "";
   const region = (env.HAPPYWAN_REGION || "ap-southeast-1") as HappyWanRegion;
-  const defaultModel = (env.HAPPYWAN_MODEL || "happywan-prime") as HappyWanModel;
-  const defaultResolution = (env.HAPPYWAN_RESOLUTION || "720P") as HappyWanResolution;
+  const defaultModel = (env.HAPPYWAN_MODEL || DEFAULT_HAPPYWAN_MODEL) as HappyWanModel;
+  const defaultResolution = (env.HAPPYWAN_RESOLUTION || DEFAULT_HAPPYWAN_RESOLUTION) as HappyWanResolution;
 
   if (!apiKey) {
     throw new Error(
