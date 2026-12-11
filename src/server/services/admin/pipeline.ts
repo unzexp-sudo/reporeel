@@ -330,3 +330,23 @@ export async function retryPipeline(id: string): Promise<void> {
     .where(eq(contentPipeline.id, id));
   await sendJob(videoStage ? "pipeline.render" : "pipeline.script", { pipelineId: id });
 }
+
+/** Requeue every failed item at the stage it failed. Used after a config fix. */
+export async function retryAllFailed(): Promise<{ retried: number }> {
+  const rows = await db
+    .select({ id: contentPipeline.id })
+    .from(contentPipeline)
+    .where(eq(contentPipeline.stage, "failed"));
+
+  for (const row of rows) {
+    const { item } = await loadItem(row.id);
+    const videoStage = item.scriptApprovedAt !== null;
+    await db
+      .update(contentPipeline)
+      .set({ stage: videoStage ? "video_pending" : "script_review", error: null, updatedAt: new Date() })
+      .where(eq(contentPipeline.id, row.id));
+    await sendJob(videoStage ? "pipeline.render" : "pipeline.script", { pipelineId: row.id });
+  }
+
+  return { retried: rows.length };
+}

@@ -47,6 +47,20 @@ export function PipelineScreen() {
   const [busy, setBusy] = useState<string | null>(null);
 
   const items = data?.items ?? [];
+  const failedCount = items.filter((item) => item.stage === "failed").length;
+
+  const retryAll = async () => {
+    setBusy("all");
+    try {
+      const result = await adminFetch<{ retried: number }>("/api/admin/pipeline/retry-all", { method: "POST" });
+      toast.success(`Requeued ${result.retried} item(s).`);
+      reload();
+    } catch (caught) {
+      toast.error((caught as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const decide = async (item: Item, stage: "script" | "video", action: "approve" | "changes" | "retry") => {
     setBusy(`${item.id}:${action}`);
@@ -73,11 +87,18 @@ export function PipelineScreen() {
 
   return (
     <div className="grid gap-6">
-      <div>
-        <h1 className="text-xl font-semibold text-ink">Pipeline</h1>
-        <p className="text-sm text-muted">
-          Repo approved → script → your review → video → your review → published. Renders run on the worker service.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold text-ink">Pipeline</h1>
+          <p className="text-sm text-muted">
+            Repo approved → script → your review → video → your review → published. Renders run on the worker service.
+          </p>
+        </div>
+        {failedCount > 0 ? (
+          <Button size="sm" variant="outline" onClick={() => void retryAll()} disabled={busy !== null}>
+            Retry all failed ({failedCount})
+          </Button>
+        ) : null}
       </div>
 
       {error ? <p className="text-sm text-danger">{error}</p> : null}
