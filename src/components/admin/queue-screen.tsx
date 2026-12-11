@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useStepUp } from "@/components/admin/step-up";
 
 type QueueRow = { id: string; owner: string; name: string; title: string | null; tagline: string | null; stars: number; status: string; aiScore: string | number | null };
 type QueueDetail = {
@@ -28,6 +29,7 @@ export function QueueScreen() {
   const [purgeOpen, setPurgeOpen] = useState(false);
   const [purgeConfirm, setPurgeConfirm] = useState("");
   const [busy, setBusy] = useState(false);
+  const withStepUp = useStepUp();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<QueueDetail | null>(null);
   const [title, setTitle] = useState("");
@@ -96,24 +98,24 @@ export function QueueScreen() {
 
   const decide = async (action: "approve" | "reject" | "snooze") => {
     if (!selectedId) return;
-    try {
+    // Bulk and publish decisions require a fresh MFA code; the provider opens
+    // the code dialog and re-runs this mutation after a valid code.
+    const applied = await withStepUp(async () => {
       await adminFetch("/api/admin/queue/" + selectedId + "/decision", { method: "POST", body: JSON.stringify({ action, reason: action === "reject" ? "Rejected from queue" : undefined }) });
       setDetail(null);
       setSelectedId(null);
       reload();
-    } catch (error) {
-      toast.error((error as Error).message);
-    }
+    });
+    if (applied) toast.success(action === "approve" ? "Approved." : action === "reject" ? "Rejected." : "Snoozed.");
   };
 
   const bulk = async (action: "approve" | "reject" | "snooze") => {
-    try {
+    const applied = await withStepUp(async () => {
       await adminFetch("/api/admin/queue/bulk", { method: "POST", body: JSON.stringify({ ids: [...selected], action }) });
       setSelected(new Set());
       reload();
-    } catch (error) {
-      toast.error((error as Error).message);
-    }
+    });
+    if (applied) toast.success(action === "approve" ? "Approved." : action === "reject" ? "Rejected." : "Snoozed.");
   };
 
   const runImport = async () => {

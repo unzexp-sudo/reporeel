@@ -9,7 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { adminFetch } from "@/components/admin/client";
 
-type StepUpFn = (fn: () => Promise<void>) => Promise<void>;
+/** Resolves true when the action ran, false when it was cancelled, deferred to the
+ * dialog, or failed (the failure is toasted here). Callers must not assume success. */
+type StepUpFn = (fn: () => Promise<void>) => Promise<boolean>;
 
 const StepUpContext = createContext<StepUpFn | null>(null);
 
@@ -30,15 +32,17 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
     try {
       await fn();
       router.refresh();
+      return true;
     } catch (error) {
       const err = error as { code?: string; message?: string };
       if (err?.code === "step_up_required") {
         pendingRef.current = fn;
         setCode("");
         setOpen(true);
-        return;
+        return false;
       }
       toast.error(err?.message ?? "Something went wrong.");
+      return false;
     }
   }, [router]);
 
@@ -86,6 +90,7 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength={6}
+              autoFocus
               value={code}
               onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))}
               onKeyDown={(event) => {

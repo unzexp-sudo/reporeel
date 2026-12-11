@@ -36,12 +36,13 @@ export function ActionButton({
       await adminFetch(url, { method, body: body === undefined ? undefined : JSON.stringify(body) });
     };
     try {
-      if (stepUp) await withStepUp(mutate);
+      let applied = true;
+      if (stepUp) applied = await withStepUp(mutate);
       else {
         await mutate();
         router.refresh();
       }
-      if (successMessage) toast.success(successMessage);
+      if (applied && successMessage) toast.success(successMessage);
     } catch (error) {
       toast.error((error as Error).message);
     }
