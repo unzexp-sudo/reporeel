@@ -24,9 +24,10 @@ const DEFAULT_SCRIPT_REEL: ScriptReelProps = {
       { atSeconds: 16, text: "Install it once, then every project inherits it.", onScreen: "INSTALL ONCE" },
       { atSeconds: 24, text: "That is the whole product.", onScreen: null },
     ],
-    durationSeconds: 32,
     hashtags: ["devtools", "aiagents"],
   },
+  durationSeconds: 32,
+  voFile: null,
   repoSlug: "owner/repo",
   stars: 12000,
   forks: 900,
@@ -110,7 +111,7 @@ export const RemotionRoot = () => (
       durationInFrames={35 * FPS}
       defaultProps={DEFAULT_SCRIPT_REEL}
       calculateMetadata={({ props }) => ({
-        durationInFrames: Math.max(30 * FPS, Math.round(props.script.durationSeconds * FPS)),
+        durationInFrames: Math.max(30 * FPS, Math.round(props.durationSeconds * FPS)),
       })}
     />
   </>

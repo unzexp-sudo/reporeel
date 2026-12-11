@@ -66,6 +66,8 @@ const serverSchema = z.object({
   AI_DAILY_BUDGET_USD: z.coerce.number().nonnegative().default(5),
 
   ELEVENLABS_API_KEY: optionalString,
+  ELEVENLABS_VOICE_ID_MAIN: optionalString,
+  ELEVENLABS_MODEL: z.string().default("eleven_multilingual_v2"),
 
   ADMIN_BOOTSTRAP_OWNERS: csv,
   ADMIN_TOTP_ENCRYPTION_KEY: optionalString,

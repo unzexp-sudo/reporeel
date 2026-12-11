@@ -28,3 +28,55 @@ export function getElevenLabs(): ElevenLabsClient {
   }
   return client;
 }
+
+/**
+ * Voiceover for one script.
+ *
+ * Model fallbacks mirror the proven call in scripts/generate-ugc-vo.mjs: the
+ * newest model is tried first, then the long-standing multilingual one. Voice
+ * settings match the channel style contract (main-channel.v1) so every video
+ * sounds like the same presenter.
+ */
+export async function synthesizeVoice(text: string): Promise<Buffer> {
+  const voiceId = env().ELEVENLABS_VOICE_ID_MAIN;
+  if (!voiceId) {
+    throw new Error("ELEVENLABS_VOICE_ID_MAIN is not set. Copy the voice id from the ElevenLabs dashboard.");
+  }
+
+  const models = [env().ELEVENLABS_MODEL, "eleven_multilingual_v2"].filter(
+    (model, index, all) => model && all.indexOf(model) === index,
+  );
+
+  let lastError: unknown = null;
+  for (const modelId of models) {
+    try {
+      const stream = await getElevenLabs().textToSpeech.convert(voiceId, {
+        text: text.trim().slice(0, 4000),
+        modelId,
+        outputFormat: "mp3_44100_128",
+        voiceSettings: {
+          stability: 0.45,
+          similarityBoost: 0.8,
+          style: 0.35,
+          useSpeakerBoost: true,
+          speed: 1,
+        },
+      });
+
+      const reader = (stream as ReadableStream<Uint8Array>).getReader();
+      const chunks: Buffer[] = [];
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) chunks.push(Buffer.from(value));
+      }
+      const audio = Buffer.concat(chunks);
+      if (audio.byteLength === 0) throw new Error("ElevenLabs returned empty audio.");
+      return audio;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error("ElevenLabs synthesis failed.");
+}

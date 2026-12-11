@@ -1,4 +1,4 @@
-import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 
 /**
  * Generic short-form reel: one hook, then beats, then an end card.
@@ -11,9 +11,12 @@ export type ScriptReelProps = {
   script: {
     hook: string;
     beats: { atSeconds: number; text: string; onScreen: string | null }[];
-    durationSeconds: number;
     hashtags: string[];
   };
+  /** Final length; stretched when the narration runs past the script estimate. */
+  durationSeconds: number;
+  /** Path inside the Remotion public dir, e.g. "vo/abc.mp3". */
+  voFile?: string | null;
   repoSlug: string;
   stars: number;
   forks: number;
@@ -30,13 +33,13 @@ function compact(value: number): string {
   return String(value);
 }
 
-export const ScriptReel: React.FC<ScriptReelProps> = ({ script, repoSlug, stars }) => {
+export const ScriptReel: React.FC<ScriptReelProps> = ({ script, durationSeconds, voFile, repoSlug, stars }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps;
 
   const hookEnd = 3;
-  const endStart = Math.max(script.durationSeconds - 2.5, hookEnd + 1);
+  const endStart = Math.max(durationSeconds - 2.5, hookEnd + 1);
   const beats = script.beats;
 
   const index = beats.findIndex(
@@ -51,13 +54,14 @@ export const ScriptReel: React.FC<ScriptReelProps> = ({ script, repoSlug, stars 
   const hookScale = spring({ frame, fps, config: { damping: 18, stiffness: 140 } });
   const beatIn = spring({ frame: frame - Math.round(beatStart * fps), fps, config: { damping: 20, stiffness: 160 } });
 
-  const progress = interpolate(t, [0, script.durationSeconds], [0, 1], {
+  const progress = interpolate(t, [0, durationSeconds], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
 
   return (
     <AbsoluteFill style={{ backgroundColor: INK, fontFamily: "Helvetica, Arial, sans-serif" }}>
+      {voFile ? <Audio src={staticFile(voFile)} /> : null}
       <AbsoluteFill
         style={{
           background: `radial-gradient(1120px 820px at 50% 28%, ${VIOLET}22, transparent 62%)`,
@@ -182,7 +186,7 @@ export const ScriptReel: React.FC<ScriptReelProps> = ({ script, repoSlug, stars 
         }}
       >
         <span>{repoSlug}</span>
-        <span>{script.durationSeconds}s</span>
+        <span>{Math.round(durationSeconds)}s</span>
       </div>
     </AbsoluteFill>
   );

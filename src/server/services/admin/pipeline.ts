@@ -8,6 +8,8 @@ import { VIDEO_KEYS } from "@/lib/constants";
 import type { PipelineScript } from "@/lib/validators/pipeline";
 import { sendJob } from "@/server/jobs/queue";
 import { generateScript } from "@/server/ai/script";
+import { hasElevenLabsKey, synthesizeVoice } from "@/server/ai/elevenlabs";
+import { env } from "@/lib/env";
 import { renderScriptReel } from "@/server/media/reel";
 import { uploadStream } from "@/server/media/storage";
 import { publishVideoTransaction } from "@/server/services/admin/videos-admin";
@@ -217,11 +219,17 @@ export async function runVideoRender(pipelineId: string): Promise<void> {
       .set({ stage: "video_pending", error: null, updatedAt: new Date() })
       .where(eq(contentPipeline.id, pipelineId));
 
+    // Voice is optional: without a key or a chosen voice the reel still
+    // renders, and the video row records that it shipped silent.
+    const voiceId = env().ELEVENLABS_VOICE_ID_MAIN;
+    const voice = hasElevenLabsKey() && voiceId ? await synthesizeVoice(item.script.voiceover) : null;
+
     const rendered = await renderScriptReel({
       script: item.script,
       repoSlug: `${repo.owner}/${repo.name}`,
       stars: repo.stars,
       forks: repo.forks,
+      voice,
     });
 
     const videoId = randomUUID();
@@ -243,6 +251,7 @@ export async function runVideoRender(pipelineId: string): Promise<void> {
       sizeBytes: rendered.byteLength,
       hookText: item.script.hook,
       durationMs: Math.round(item.script.durationSeconds * 1000),
+      warnings: voice ? [] : ["silent_no_voice"],
     });
     await sendJob("media.process", { videoId });
 

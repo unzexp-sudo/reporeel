@@ -256,7 +256,7 @@ function Intro() {
           transform: `scale(${zoom})`,
         }}
       />
-      <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0) 28%, rgba(0,0,0,0) 62%, rgba(0,0,0,0.78) 100%)" }} />
+      <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0) 26%, rgba(0,0,0,0) 64%, rgba(0,0,0,0.8) 100%)" }} />
       <div style={{ position: "absolute", top: 210, left: 0, right: 0 }}>
         {!swap ? (
           <div style={{ transform: `scale(${0.86 + firstIn * 0.14})`, opacity: firstIn }}>
@@ -353,7 +353,7 @@ function StepTwo() {
         }}
       >
         <div style={{ position: "absolute", inset: 0, display: "flex", justifyContent: "center", alignItems: "center", background: `radial-gradient(90% 60% at 50% 40%, ${C.orange}33, #0F0D0C 70%)` }}>
-          <Mascot anim="point" size={520} />
+          <Mascot anim="point" size={380} />
         </div>
         <div style={{ position: "absolute", top: 20, left: 20, right: 20, display: "flex", justifyContent: "space-between", fontFamily: FONT, fontSize: 20, color: "rgba(250,250,249,0.8)" }}>
           <span>0:{String(secondsLeft).padStart(2, "0")}</span>
@@ -548,10 +548,7 @@ function OpenSource() {
           </div>
         ))}
       </div>
-      <div style={{ position: "absolute", bottom: 40, left: 0, right: 0, display: "flex", justifyContent: "center" }}>
-        <Mascot anim="idle" size={330} />
-      </div>
-      <div style={{ position: "absolute", bottom: 20, left: 0, right: 0, textAlign: "center", fontFamily: FONT, fontSize: 20, color: "rgba(250,250,249,0.6)" }}>
+      <div style={{ position: "absolute", bottom: 34, left: 0, right: 0, textAlign: "center", fontFamily: FONT, fontSize: 22, color: "rgba(250,250,249,0.65)" }}>
         MIT LICENSED · SELF HOSTABLE
       </div>
     </AbsoluteFill>
