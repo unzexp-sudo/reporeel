@@ -55,3 +55,31 @@ Style: `main-channel.v1` · Facts: README (`ECC`)
 **Hashtags** `#aiagents #claudecode #agenticai #devtools #opensource`
 
 **Facts used** plugin install → README · four capability areas → README description · 983 stars/day → computed from 320,453 stars / 326 days · npm package → README
+---
+
+## Script C — Hyper-UGC ad · 35s · 81 words
+
+**Hooks**
+
+1. "Your agent isn't dumb. It's under-equipped."
+2. "320,000 stars for a plugin. In eleven months."
+3. "Everyone installs skills. Nobody installs instincts."
+
+**Beats**
+
+- `0.0–3.0s` **VO:** "Your agent isn't dumb. It's under-equipped." · **Text:** `UNDER-EQUIPPED` · **Shot:** host close-up, deadpan, push-in.
+- `3.0–7.0s` **VO:** "No instincts. No memory. No gate before it touches your machine." · **Text:** `NO GUARDRAILS` · **Shot:** same clip tighter crop, terminal red flash.
+- `7.0–10.0s` **VO:** "A new open-source harness just dropped. You install it once." · **Text:** `INSTALL ONCE` · **Shot:** host to camera, plugin card in frame.
+- `10.0–14.0s` **VO:** "One: skills it can call, already written for you." · **Text:** `1. SKILLS` · **Shot:** real skills list capture snapping in.
+- `14.0–18.0s` **VO:** "Two: instincts built from its own mistakes, so it stops repeating them." · **Text:** `2. INSTINCTS` · **Shot:** real error log shrinking to empty.
+- `18.0–22.0s` **VO:** "Three: a security gate before it runs anything on your machine." · **Text:** `3. GATE` · **Shot:** real blocked-command capture.
+- `22.0–25.0s` **VO:** "No way. Three hundred twenty thousand stars in eleven months." · **Text:** `320K ★` · **Shot:** reaction close-up, star graph behind.
+- `25.0–33.0s` **VO:** "Want the name? Not here. Find it on RepoReel. Link in bio." · **Text:** `REPOREEL` · **Shot:** host smiling, hand toward logo.
+- `33.0–35.0s` **Shot:** end card, RepoReel wordmark on ink, no VO.
+
+**Caption**
+> Your agent is not dumb, it is under-equipped. ECC adds skills, instincts, memory and a security gate to your Claude Code harness. AI presenter is fictional; repo facts are real.
+
+**Hashtags** `#claudecode #agenticai #devtools #opensource #aiagents`
+
+**Facts used** 320,453 stars in eleven months → GitHub API · harness layer with skills, instincts, memory, security → README · security gate before commands run → README · plugin install → README

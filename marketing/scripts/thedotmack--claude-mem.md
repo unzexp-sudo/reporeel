@@ -55,3 +55,31 @@ Style: `main-channel.v1` · Facts: README (`claude-mem`)
 **Hashtags** `#claudecode #aiagents #memory #devtools #opensource`
 
 **Facts used** tagline → README h4 · storage/recall model → README description · cloud sync → banner
+---
+
+## Script C — Hyper-UGC ad · 35s · 82 words
+
+**Hooks**
+
+1. "Your agent forgets everything by tomorrow morning."
+2. "Every session starts at zero. For both of you."
+3. "The context window is not a memory."
+
+**Beats**
+
+- `0.0–3.0s` **VO:** "Your agent forgets everything by tomorrow morning." · **Text:** `AMNESIA` · **Shot:** host close-up, dim desk, push-in.
+- `3.0–7.0s` **VO:** "You re-explain the same codebase, the same decisions, the same tradeoffs." · **Text:** `RE-EXPLAIN` · **Shot:** same clip tighter crop, chat window glow.
+- `7.0–10.0s` **VO:** "A new open-source tool just dropped. It gives your agent a memory." · **Text:** `IT REMEMBERS` · **Shot:** host to camera, phone in hand.
+- `10.0–14.0s` **VO:** "One: it records what your agent read, changed and decided." · **Text:** `1. RECORD` · **Shot:** real timeline capture filling with nodes.
+- `14.0–18.0s` **VO:** "Two: it stores the reasons outside the context window." · **Text:** `2. STORE` · **Shot:** capture: chat window draining into a vault card.
+- `18.0–22.0s` **VO:** "Three: next session it loads the context back before you ask." · **Text:** `3. RESUME` · **Shot:** capture: new session, context cards returning.
+- `22.0–25.0s` **VO:** "No way. Last Tuesday's tradeoff is back in the chat." · **Text:** `LAST TUESDAY` · **Shot:** reaction close-up over dated chat bubble.
+- `25.0–33.0s` **VO:** "Want the name? Not here. Find it on RepoReel. Link in bio." · **Text:** `REPOREEL` · **Shot:** host smiling, hand toward logo.
+- `33.0–35.0s` **Shot:** end card, RepoReel wordmark on ink, no VO.
+
+**Caption**
+> Your coding agent forgets everything between sessions. Claude-Mem records the decisions and files, then loads them back next time. AI presenter is fictional; repo facts are real.
+
+**Hashtags** `#claudecode #aiagents #devtools #memory #opensource`
+
+**Facts used** forgets everything between sessions → README tagline · records what the agent read, changed and decided → README · stores the reasons outside the context window → README · resumes in the next session → README

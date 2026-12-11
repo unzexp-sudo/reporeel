@@ -55,3 +55,31 @@ Style: `main-channel.v1` · Facts: README (`floorplan`)
 **Hashtags** `#claudecode #codex #devtools #opensource #onboarding`
 
 **Facts used** plain-English naming, every connection → README · interactive map → README · zero dependencies → README · both plugins → README
+---
+
+## Script C — Hyper-UGC ad · 35s · 87 words
+
+**Hooks**
+
+1. "You're about to spend two weeks reading imports."
+2. "Four hundred files. Zero documentation."
+3. "Nobody drew the architecture. It shows itself."
+
+**Beats**
+
+- `0.0–3.0s` **VO:** "You're about to spend two weeks reading imports and guessing." · **Text:** `2 WEEKS` · **Shot:** dark room, host push-in, phone grain.
+- `3.0–7.0s` **VO:** "The docs are stale. The author is gone. The diagram never existed." · **Text:** `NO MAP` · **Shot:** same clip tighter crop, terminal glow on face.
+- `7.0–10.0s` **VO:** "A new open-source tool just dropped. It reads your repo and draws it." · **Text:** `IT DRAWS` · **Shot:** host to camera, screen edge in frame.
+- `10.0–14.0s` **VO:** "One: point your Claude Code or Codex agent at the folder." · **Text:** `1. POINT` · **Shot:** real folder + agent panel capture in phone mock.
+- `14.0–18.0s` **VO:** "Two: it traces every file, service and request in plain English." · **Text:** `2. TRACE` · **Shot:** real map capture drawing itself, labels resolving.
+- `18.0–22.0s` **VO:** "Three: click billing. It shows the services that actually touch it." · **Text:** `3. CLICK` · **Shot:** real click on billing, node fan-out.
+- `22.0–25.0s` **VO:** "No way. Every file, one readable map." · **Text:** `ONE MAP` · **Shot:** reaction close-up over full map.
+- `25.0–33.0s` **VO:** "Want the name? Not here. Find it on RepoReel. Link in bio." · **Text:** `REPOREEL` · **Shot:** host smiling, hand toward logo.
+- `33.0–35.0s` **Shot:** end card, RepoReel wordmark on ink, no VO.
+
+**Caption**
+> Two weeks of reading imports, replaced by one map. Floorplan has Claude or Codex draw your repo in plain English, every file and request connected. AI presenter is fictional; repo facts are real.
+
+**Hashtags** `#claudecode #codex #devtools #opensource #codebasemap`
+
+**Facts used** Claude Code + Codex plugin → README · reads the codebase and draws an interactive map → README · plain-English names for files, services, requests → README · clicking a page shows the services it touches → README

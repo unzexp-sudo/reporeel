@@ -1,0 +1,33 @@
+{
+  "id": "hyper-ugc-35s",
+  "version": 1,
+  "durationSeconds": 35,
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "notes": "Hyper-UGC ad template distilled from the 45s reference (720x1280, 24fps, OpenArt/HappyWan single pass). Host shots come from a reusable bank or per-video I2V clips; screen inserts are real captures composited in Remotion; the payoff is a real result image with a slow push. Total AI cost per video: $0 (bank only) to $1.20 (custom hook + CTA + hero payoff), well under the $1.50 cap.",
+  "segments": [
+    { "id": "hook", "kind": "ai_host", "startSeconds": 0, "endSeconds": 3, "onScreen": "2 WEEKS", "source": "custom (lip-synced) or bank host-hook-stare", "costUsd": 0.3 },
+    { "id": "problem", "kind": "ai_host", "startSeconds": 3, "endSeconds": 7, "onScreen": "NO MAP", "source": "bank host-problem-sigh, tighter crop", "costUsd": 0 },
+    { "id": "reveal", "kind": "ai_host", "startSeconds": 7, "endSeconds": 10, "onScreen": "IT DRAWS", "source": "bank host-reveal-lean", "costUsd": 0 },
+    { "id": "step-1", "kind": "screen", "startSeconds": 10, "endSeconds": 14, "onScreen": "1. POINT", "source": "real agent/folder capture in phone mock", "costUsd": 0 },
+    { "id": "step-2", "kind": "screen", "startSeconds": 14, "endSeconds": 18, "onScreen": "2. TRACE", "source": "real map/README capture", "costUsd": 0 },
+    { "id": "step-3", "kind": "screen", "startSeconds": 18, "endSeconds": 22, "onScreen": "3. CLICK", "source": "real click result capture", "costUsd": 0 },
+    { "id": "payoff", "kind": "image", "startSeconds": 22, "endSeconds": 25, "onScreen": "ONE MAP", "source": "bank host-reaction-shock over real result still", "costUsd": 0 },
+    { "id": "cta", "kind": "ai_host", "startSeconds": 25, "endSeconds": 33, "onScreen": "REPOREEL", "source": "custom lip-synced CTA (4s) or bank host-cta-smile + logo overlay", "costUsd": 0.4 },
+    { "id": "end-card", "kind": "motion", "startSeconds": 33, "endSeconds": 35, "onScreen": "RepoReel", "source": "Remotion wordmark on ink", "costUsd": 0 }
+  ],
+  "heroSlot": {
+    "segmentId": "payoff",
+    "durationSeconds": 5,
+    "description": "Optional real-result image-to-video shot for launch videos ($0.50)."
+  },
+  "cost": {
+    "bankOneOffUsd": 1.8,
+    "perVideoBankOnlyUsd": 0,
+    "perVideoCustomHookCtaUsd": 0.7,
+    "perVideoLaunchUsd": 1.2,
+    "full35sSinglePassUsd": 3.5,
+    "reference45sSinglePassUsd": 4.5
+  }
+}

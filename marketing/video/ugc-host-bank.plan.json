@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "notes": "Reusable HappyWan host bank for the hyper-UGC ad format. Generated once, reused across every video with different crops, so per-video AI cost can be $0. Add the hosted Mira reference image URL as firstFrameUrl on each clip before the first real run (the client supports image-to-video via first_frame). Silent clips: the ElevenLabs VO is laid over the top. Standard happywan / 720P / 3s clips per the repo cost policy.",
+  "defaults": {
+    "model": "happywan",
+    "resolution": "720P",
+    "ratio": "9:16",
+    "durationSeconds": 3
+  },
+  "plates": [
+    {
+      "id": "host-hook-stare",
+      "role": "hook",
+      "durationSeconds": 3,
+      "prompt": "Selfie phone-camera medium close-up of a fictional woman in her mid-twenties at a dark home-office desk, looking straight into the lens with a worried expression, slight push-in, screen glow on her glasses, natural skin texture, no text, no logos, 9:16 vertical, cinematic UGC ad look"
+    },
+    {
+      "id": "host-problem-sigh",
+      "role": "beat",
+      "durationSeconds": 3,
+      "prompt": "Selfie phone-camera close-up of the same fictional woman at a dark desk, exhaling and shaking her head slightly, disappointed but warm, screen glow on her face, natural skin texture, no text, no logos, 9:16 vertical"
+    },
+    {
+      "id": "host-reveal-lean",
+      "role": "beat",
+      "durationSeconds": 3,
+      "prompt": "Selfie phone-camera close-up of the same fictional woman leaning toward the lens with an excited 'wait, look at this' expression, eyebrows raised, bright neutral daylight, natural skin texture, no text, no logos, 9:16 vertical"
+    },
+    {
+      "id": "host-reaction-shock",
+      "role": "beat",
+      "durationSeconds": 2,
+      "prompt": "Selfie phone-camera extreme close-up of the same fictional woman with a shocked open-mouth reaction, hand near her cheek, authentic surprise, natural skin texture, no text, no logos, 9:16 vertical"
+    },
+    {
+      "id": "host-cta-smile",
+      "role": "cta",
+      "durationSeconds": 4,
+      "prompt": "Selfie phone-camera medium close-up of the same fictional woman smiling and nodding at the lens, relaxed and confident, one hand gesturing toward a laptop screen off to the side, closed-neckline cardigan, natural skin texture, no text, no logos, 9:16 vertical"
+    },
+    {
+      "id": "host-desk-broll",
+      "role": "beat",
+      "durationSeconds": 3,
+      "prompt": "Over-the-shoulder phone-style shot of the fictional woman at a dark desk, typing on a mechanical keyboard, screen glow, mug and plant on the desk, shallow depth of field, no text, no logos, 9:16 vertical UGC b-roll"
+    }
+  ]
+}
