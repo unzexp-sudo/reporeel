@@ -104,7 +104,7 @@
     "@types/pg": "8.23.1",
     "@types/qrcode": "1.5.6",
     "tailwindcss": "4.3.3",
-    "@tailwindcss/turbopack": "4.3.3",
+    "@tailwindcss/turbopack": "4.3.5",
     "eslint": "10.16.0",
     "eslint-config-next": "16.5.1",
     "prettier": "3.10.2",
