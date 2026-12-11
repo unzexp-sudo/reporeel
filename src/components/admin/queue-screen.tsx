@@ -20,7 +20,14 @@ type QueueDetail = {
 };
 
 export function QueueScreen() {
-  const { data, reload } = useAdminData<{ items: QueueRow[] }>("/api/admin/queue");
+  const [sort, setSort] = useState<"stars" | "score">("stars");
+  const { data, reload } = useAdminData<{ items: QueueRow[] }>("/api/admin/queue?sort=" + sort);
+  const [importOpen, setImportOpen] = useState(false);
+  const [topics, setTopics] = useState("claude, openai, deepseek");
+  const [topicLimit, setTopicLimit] = useState("100");
+  const [purgeOpen, setPurgeOpen] = useState(false);
+  const [purgeConfirm, setPurgeConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<QueueDetail | null>(null);
   const [title, setTitle] = useState("");
@@ -109,6 +116,48 @@ export function QueueScreen() {
     }
   };
 
+  const runImport = async () => {
+    setBusy(true);
+    try {
+      const result = await adminFetch<{ imported: number; updated: number; dropped: number }>(
+        "/api/admin/repos/import-topics",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            topics: topics.split(/[\s,]+/).map((topic) => topic.trim()).filter(Boolean),
+            limit: Number(topicLimit) || 100,
+            minStars: 1000,
+          }),
+        },
+      );
+      toast.success(`Imported ${result.imported} new repos, refreshed ${result.updated}.`);
+      setImportOpen(false);
+      reload();
+    } catch (error) {
+      toast.error((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const runPurge = async () => {
+    setBusy(true);
+    try {
+      const result = await adminFetch<{ deleted: number }>("/api/admin/repos/purge", {
+        method: "POST",
+        body: JSON.stringify({ confirm: purgeConfirm }),
+      });
+      toast.success(`Deleted ${result.deleted} repos and everything attached to them.`);
+      setPurgeOpen(false);
+      setPurgeConfirm("");
+      reload();
+    } catch (error) {
+      toast.error((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="grid gap-4" onKeyDown={onKey} tabIndex={0}>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -117,6 +166,20 @@ export function QueueScreen() {
           <Button variant="outline" size="sm" onClick={() => void bulk("approve")} disabled={selected.size === 0}>Approve ({selected.size})</Button>
           <Button variant="outline" size="sm" onClick={() => void bulk("reject")} disabled={selected.size === 0}>Reject</Button>
           <Button variant="outline" size="sm" onClick={() => void bulk("snooze")} disabled={selected.size === 0}>Snooze</Button>
+          <label className="flex items-center gap-1.5 text-xs text-muted">
+            Sort
+            <select
+              value={sort}
+              onChange={(event) => setSort(event.target.value as "stars" | "score")}
+              className="rounded-md border border-line bg-canvas px-2 py-1 text-xs text-ink"
+              aria-label="Sort candidates"
+            >
+              <option value="stars">Stars</option>
+              <option value="score">AI score</option>
+            </select>
+          </label>
+          <Button variant="outline" size="sm" onClick={() => setImportOpen(true)}>Import topics</Button>
+          <Button variant="outline" size="sm" onClick={() => setPurgeOpen(true)}>Purge</Button>
           <Button size="sm" onClick={() => setAddOpen(true)}>Add repos</Button>
         </div>
       </div>
@@ -180,6 +243,55 @@ export function QueueScreen() {
           <DialogHeader><DialogTitle>Add repos</DialogTitle><DialogDescription>Paste up to 50 GitHub URLs or owner/repo pairs, one per line.</DialogDescription></DialogHeader>
           <Textarea rows={6} value={urls} onChange={(event) => setUrls(event.target.value)} placeholder={"https://github.com/owner/repo"} aria-label="Repository URLs" />
           <DialogFooter><Button variant="outline" onClick={() => setAddOpen(false)}>Cancel</Button><Button onClick={() => void addRepos()} disabled={!urls.trim()}>Add</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={importOpen} onOpenChange={setImportOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Import from GitHub topics</DialogTitle>
+            <DialogDescription>
+              Pulls the most-starred repos for each topic, drops agent products and awesome-lists, and adds
+              them as candidates. Run Purge first for a clean slate.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <div className="grid gap-1.5">
+              <Label htmlFor="topics">Topics</Label>
+              <Input id="topics" value={topics} onChange={(event) => setTopics(event.target.value)} placeholder="claude, openai, deepseek" />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="topic-limit">How many</Label>
+              <Input id="topic-limit" value={topicLimit} onChange={(event) => setTopicLimit(event.target.value)} inputMode="numeric" />
+            </div>
+            <p className="text-xs text-muted">Minimum 1,000 stars. Ordered by stars in the queue.</p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setImportOpen(false)}>Cancel</Button>
+            <Button onClick={() => void runImport()} disabled={busy}>Import</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={purgeOpen} onOpenChange={setPurgeOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete every repo</DialogTitle>
+            <DialogDescription>
+              This deletes the catalog and everything attached to it: videos, pipeline items, saves and stats.
+              It cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-1.5">
+            <Label htmlFor="purge-confirm">Type DELETE ALL REPOS to confirm</Label>
+            <Input id="purge-confirm" value={purgeConfirm} onChange={(event) => setPurgeConfirm(event.target.value)} placeholder="DELETE ALL REPOS" />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPurgeOpen(false)}>Cancel</Button>
+            <Button variant="destructive" onClick={() => void runPurge()} disabled={busy || purgeConfirm !== "DELETE ALL REPOS"}>
+              Delete everything
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

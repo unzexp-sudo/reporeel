@@ -25,6 +25,7 @@ export const adminListQuerySchema = cursorQuerySchema.extend({
 });
 
 export const queueQuerySchema = adminListQuerySchema.extend({
+  sort: z.enum(["score", "stars"]).optional(),
   category: z.string().max(80).optional(),
   flags: z.string().max(40).optional(),
   minScore: z.coerce.number().min(0).max(10).optional(),

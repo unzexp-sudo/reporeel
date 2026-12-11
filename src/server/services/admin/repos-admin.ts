@@ -134,9 +134,14 @@ export async function listQueue(query: QueueQuery): Promise<Page<RepoListRow>> {
     conditions.push(sql`coalesce(${repos.aiScore}, 0) <= ${query.maxScore}`);
   }
 
+  // Stars is the sane order right after a topic import: nothing has an AI
+  // score yet, and every imported row would otherwise share a score of zero.
+  const byStars = query.sort === "stars";
+  const sortExpr: SQL<unknown> = byStars ? sql`${repos.stars}` : AI_SCORE_SORT;
+
   const cursor = resolveCursor(query.cursor);
   if (cursor) {
-    const cond = keysetWhere(AI_SCORE_SORT, "desc", cursor, sql`${repos.id}`, Number(cursor.sortValue ?? 0));
+    const cond = keysetWhere(sortExpr, "desc", cursor, sql`${repos.id}`, Number(cursor.sortValue ?? 0));
     if (cond) conditions.push(cond);
   }
 
@@ -144,7 +149,7 @@ export async function listQueue(query: QueueQuery): Promise<Page<RepoListRow>> {
     .select(REPO_LIST_COLUMNS)
     .from(repos)
     .where(and(...conditions))
-    .orderBy(desc(AI_SCORE_SORT), desc(repos.id))
+    .orderBy(desc(sortExpr), desc(repos.id))
     .limit(limit + 1);
 
   const hasMore = rows.length > limit;
@@ -152,7 +157,7 @@ export async function listQueue(query: QueueQuery): Promise<Page<RepoListRow>> {
   const last = page[page.length - 1];
   return {
     items: page.map((row) => ({ ...row })),
-    nextCursor: nextCursor(last, hasMore, last ? Number(last.aiScore ?? 0) : null),
+    nextCursor: nextCursor(last, hasMore, last ? Number(byStars ? last.stars : (last.aiScore ?? 0)) : null),
   };
 }
 
