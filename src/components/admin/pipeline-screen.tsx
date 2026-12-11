@@ -172,6 +172,8 @@ export function PipelineScreen() {
                       </div>
                     ) : null}
                   </div>
+                ) : item.stage === "failed" ? (
+                  <p className="text-sm text-muted">The last run failed. Fix the error above, then hit Retry.</p>
                 ) : (
                   <p className="text-sm text-muted">No script yet. It is queued and will appear here.</p>
                 )}
