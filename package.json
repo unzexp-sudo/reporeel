@@ -73,7 +73,7 @@
     "drizzle-orm": "0.45.4",
     "geist": "1.9.2",
     "ioredis": "6.1.1",
-    "lucide-react": "1.89.0",
+    "lucide-react": "1.91.0",
     "motion": "15.0.2",
     "nanoid": "6.0.2",
     "next": "16.5.1",
